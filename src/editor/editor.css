@@ -187,3 +187,87 @@
   font-size: 14px;
   font-weight: 700;
 }
+
+/* Players' feedback, under each published clue. */
+.easy {
+  background: var(--blue);
+  color: #fbfaf6;
+}
+.right {
+  background: #c9c4b8;
+  color: #111111;
+}
+.hard {
+  background: var(--red);
+  color: #fbfaf6;
+}
+
+.results-key {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  font-size: 14px;
+  font-weight: 600;
+
+  span span {
+    display: inline-block;
+    width: 14px;
+    height: 14px;
+    border-radius: 4px;
+    vertical-align: -2px;
+  }
+}
+
+.results {
+  /* In line with the clue above. */
+  padding: 6px 12px 12px 118px;
+  font-size: 14px;
+
+  @media (max-width: 560px) {
+    padding-left: 12px;
+  }
+
+  .quiet {
+    font-size: 14px;
+  }
+}
+
+.results-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px 16px;
+  font-weight: 600;
+
+  svg {
+    vertical-align: -3px;
+  }
+}
+
+.results-bar {
+  display: flex;
+  flex: 0 1 340px;
+  gap: 2px;
+  overflow: hidden;
+  border-radius: 4px;
+
+  span {
+    flex: 1 1 0;
+    min-width: 24px;
+    font-size: 12px;
+    font-weight: 700;
+    line-height: 20px;
+    text-align: center;
+  }
+}
+
+.queue .results-comments {
+  margin: 10px 0 0;
+
+  li {
+    padding: 8px 0;
+    border-top: 1px solid var(--shade);
+    font-size: 16px;
+    overflow-wrap: anywhere;
+  }
+}

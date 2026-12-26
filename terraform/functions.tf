@@ -107,12 +107,13 @@ resource "aws_lambda_function" "editor" {
 
   environment {
     variables = {
-      QUEUE_BUCKET = aws_s3_bucket.queue.id
-      SITE_BUCKET  = aws_s3_bucket.site.id
-      AUDIENCE     = local.auth0_audience
-      JWKS_URI     = "https://${local.auth0_tenant_domain}/.well-known/jwks.json"
-      TOKEN_ISSUER = join(",", local.auth0_issuers)
-      ADMINS       = var.EDITOR_ADMINS
+      QUEUE_BUCKET   = aws_s3_bucket.queue.id
+      SITE_BUCKET    = aws_s3_bucket.site.id
+      FEEDBACK_TABLE = aws_dynamodb_table.feedback.name
+      AUDIENCE       = local.auth0_audience
+      JWKS_URI       = "https://${local.auth0_tenant_domain}/.well-known/jwks.json"
+      TOKEN_ISSUER   = join(",", local.auth0_issuers)
+      ADMINS         = var.EDITOR_ADMINS
     }
   }
 

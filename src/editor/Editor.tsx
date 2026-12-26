@@ -19,6 +19,7 @@ import {
   type Draft,
 } from "./draft";
 import Queue from "./Queue";
+import { useFeedbackResults } from "@jeremyyap/shared/web/useFeedbackResults";
 import WordMarks from "./WordMarks";
 
 type Props = { api: EditorApi };
@@ -50,6 +51,13 @@ export default function Editor({ api }: Props) {
   useEffect(() => {
     loadSchedule();
   }, [loadSchedule]);
+
+  const results = useFeedbackResults(
+    api,
+    schedule?.clues
+      .filter(({ status }) => status === "published")
+      .map(({ clue }) => clue.date),
+  );
 
   const edit = (change: Partial<Clue>) => {
     setNotice("");
@@ -313,6 +321,7 @@ export default function Editor({ api }: Props) {
       {schedule ? (
         <Queue
           schedule={schedule}
+          results={results}
           openDate={source?.clue.date}
           onOpen={(item) => open({ clue: item.clue, source: item })}
           onNew={(date) => open(newDraft(date))}

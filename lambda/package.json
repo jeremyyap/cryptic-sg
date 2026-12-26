@@ -7,9 +7,10 @@
     "test": "node --test"
   },
   "dependencies": {
+    "@aws-sdk/client-dynamodb": "^3.1190.0",
     "@aws-sdk/client-s3": "^3.1190.0",
     "@fontsource/caprasimo": "^6.0.0",
-    "@jeremyyap/shared": "git+https://github.com/jeremyyap/jeremyyap.github.io.git#shared-v1.0.0",
+    "@jeremyyap/shared": "git+https://github.com/jeremyyap/jeremyyap.github.io.git#shared-v1.1.0",
     "@resvg/resvg-wasm": "^2.6.2"
   }
 }

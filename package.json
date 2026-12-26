@@ -14,7 +14,7 @@
     "@auth0/auth0-react": "^2.31.0",
     "@fontsource-variable/figtree": "^6.0.0",
     "@fontsource/caprasimo": "^6.0.0",
-    "@jeremyyap/shared": "git+https://github.com/jeremyyap/jeremyyap.github.io.git#shared-v1.0.0",
+    "@jeremyyap/shared": "git+https://github.com/jeremyyap/jeremyyap.github.io.git#shared-v1.1.0",
     "@tabler/icons-react": "^3.62.0",
     "classnames": "^2.5.1",
     "date-fns": "^4.4.0",

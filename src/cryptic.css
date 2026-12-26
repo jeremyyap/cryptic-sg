@@ -417,6 +417,79 @@ button {
   }
 }
 
+/* What the player thought, once they've solved it. */
+.feedback {
+  display: grid;
+  gap: 12px;
+  width: min(100%, 440px);
+  margin-top: 8px;
+  padding: 16px 18px;
+  border-radius: 18px;
+  background: var(--paper);
+}
+.feedback-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px 12px;
+}
+.feedback-label {
+  font-weight: 700;
+}
+.feedback-choices {
+  display: flex;
+  gap: 6px;
+
+  button {
+    display: grid;
+    place-items: center;
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 22px;
+    background: var(--canvas);
+    font-size: 15px;
+    font-weight: 600;
+    white-space: nowrap;
+
+    &[aria-pressed="true"] {
+      background: var(--yellow);
+      color: #111111;
+    }
+  }
+}
+.feedback-comment {
+  display: flex;
+  gap: 8px;
+
+  input {
+    flex: 1;
+    min-width: 0;
+    min-height: 44px;
+    padding: 0 14px;
+    border: 2px solid var(--muted);
+    border-radius: 22px;
+    background: transparent;
+    color: inherit;
+    /* 16px stops iPhones zooming in. */
+    font:
+      500 16px "Figtree Variable",
+      sans-serif;
+  }
+  button {
+    padding: 0 16px;
+    font-weight: 700;
+
+    &:disabled {
+      color: var(--muted);
+    }
+  }
+}
+.feedback .quiet {
+  font-size: 14px;
+}
+
 .modal {
   width: min(92vw, 460px);
   max-height: 86dvh;

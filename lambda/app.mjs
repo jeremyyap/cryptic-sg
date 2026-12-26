@@ -5,6 +5,8 @@
 //   PUT    /api/editor/clues/DATE         <- clue -> { status }
 //   DELETE /api/editor/clues/DATE         (queued clues only)
 //   POST   /api/editor/clues/DATE/move    <- { to: DATE } (queued only)
+//   GET    /api/editor/feedback?from=DATE&to=DATE  -> { feedback: [summary] }
+//   DELETE /api/editor/feedback/DATE/ID
 //
 // "published" clues are live on the site; "queued" ones wait in the queue
 // bucket for the publisher (8am Singapore time on their date). Saving a
@@ -17,10 +19,12 @@
 // This module has no AWS dependencies, so it can be tested with fakes; see
 // index.mjs for the real storage.
 
+import { createFeedbackEditor } from "@jeremyyap/shared/lambda/feedback";
 import { validateClue } from "./clue.mjs";
 import { datesIn, firstOpenDate, key, LATEST } from "./schedule.mjs";
 
 const MAX_BODY_BYTES = 16 * 1024;
+const FEEDBACK = "/api/editor/feedback";
 const CLUE_PATH = /^\/api\/editor\/clues\/(\d{4}-\d{2}-\d{2})(\/move)?$/;
 
 const json = (statusCode, body) => ({
@@ -50,16 +54,20 @@ function readJson(event) {
 /**
  * @param {object} deps
  * @param {import("./store.mjs").Store} deps.store
+ * @param {import("@jeremyyap/shared/lambda/feedback").FeedbackStore} deps.feedbackStore
  * @param {(token: string) => Promise<string|null>} deps.verify  token -> sub
  * @param {string[]} deps.admins
  * @param {() => Date} [deps.now]
  */
 export function createHandler({
   store,
+  feedbackStore,
   verify,
   admins,
   now = () => new Date(),
 }) {
+  const feedbackEditor = createFeedbackEditor(feedbackStore);
+
   const has = async (bucket, date) =>
     (await store.get(bucket, key(date))) !== null;
 
@@ -160,6 +168,14 @@ export function createHandler({
           clues: await listClues(),
           firstOpenDate: firstOpenDate(now()),
         });
+      }
+      if (path === FEEDBACK || path.startsWith(`${FEEDBACK}/`)) {
+        const { status, body } = await feedbackEditor({
+          method,
+          path: path.slice(FEEDBACK.length),
+          query: event.queryStringParameters,
+        });
+        return json(status, body);
       }
       const [, date, isMove] = CLUE_PATH.exec(path) ?? [];
       if (!date || !isRealDate(date)) {

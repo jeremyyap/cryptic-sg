@@ -1,9 +1,12 @@
 import classNames from "classnames";
 import { addDays, format, parseISO } from "date-fns";
 import type { Schedule, ScheduledClue } from "./api";
+import Results, { ResultsKey } from "./Results";
+import type { FeedbackResults } from "@jeremyyap/shared/web/useFeedbackResults";
 
 type Props = {
   schedule: Schedule;
+  results: FeedbackResults;
   // The date of the saved clue being edited, if any.
   openDate: string | undefined;
   onOpen: (clue: ScheduledClue) => void;
@@ -15,7 +18,13 @@ const DAYS_AHEAD = 14;
 const dayName = (date: string) => format(parseISO(date), "EEE d MMM");
 
 // The days to come, with their clues or gaps, then the published clues.
-export default function Queue({ schedule, openDate, onOpen, onNew }: Props) {
+export default function Queue({
+  schedule,
+  results,
+  openDate,
+  onOpen,
+  onNew,
+}: Props) {
   const { clues, firstOpenDate } = schedule;
   const queued = clues.filter(({ status }) => status === "queued");
   const published = clues
@@ -42,6 +51,13 @@ export default function Queue({ schedule, openDate, onOpen, onNew }: Props) {
         <span>{item.clue.clue}</span>
         <strong>{item.clue.answer}</strong>
       </button>
+      {results.byDate.has(item.clue.date) && (
+        <Results
+          summary={results.byDate.get(item.clue.date)!}
+          isOpen={item.clue.date === openDate}
+          onRemove={results.remove}
+        />
+      )}
     </li>
   );
 
@@ -75,7 +91,18 @@ export default function Queue({ schedule, openDate, onOpen, onNew }: Props) {
       {published.length > 0 && (
         <>
           <h2>Published</h2>
+          {results.byDate.size > 0 && <ResultsKey />}
+          {results.error && <p className="quiet">{results.error}</p>}
           <ul>{published.map(row)}</ul>
+          {results.loadEarlier && (
+            <button
+              type="button"
+              className="link-button"
+              onClick={results.loadEarlier}
+            >
+              Show earlier feedback
+            </button>
+          )}
         </>
       )}
     </section>
