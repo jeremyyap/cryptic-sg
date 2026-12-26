@@ -1,6 +1,6 @@
 import { IconCalendarEvent, IconQuestionMark } from "@tabler/icons-react";
 import { format, parseISO } from "date-fns";
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 import type { Clue } from "../lambda/clue.mjs";
 import { buttonColour, signColour, tilePath } from "../lambda/tiles.mjs";
 import Modal from "./Modal";
@@ -59,11 +59,11 @@ export default function Player() {
   const tileDate = clue?.date ?? new Date().toISOString().slice(0, 10);
 
   return (
-    <>
-      <header
-        className="header"
-        style={{ backgroundImage: `url("/${tilePath(tileDate)}")` }}
-      >
+    <div
+      className="page"
+      style={{ "--tiles": `url("/${tilePath(tileDate)}")` } as CSSProperties}
+    >
+      <header className="header">
         <button
           type="button"
           className="round-button"
@@ -111,6 +111,6 @@ export default function Player() {
           <Archive current={clue?.date} onSelect={open} />
         </Modal>
       )}
-    </>
+    </div>
   );
 }
