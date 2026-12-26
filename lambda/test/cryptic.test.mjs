@@ -20,7 +20,12 @@ const clue = (date, extra = {}) => ({
 const files = (...dates) =>
   Object.fromEntries(dates.map((d) => [key(d), JSON.stringify(clue(d))]));
 
-function setup({ site = {}, queue = {}, now = "2027-01-10T05:00:00Z" } = {}) {
+function setup({
+  site = {},
+  queue = {},
+  feedback = [],
+  now = "2027-01-10T05:00:00Z",
+} = {}) {
   const buckets = { site: { ...site }, queue: { ...queue } };
   const store = {
     list: async (b) => Object.keys(buckets[b]),
@@ -33,9 +38,15 @@ function setup({ site = {}, queue = {}, now = "2027-01-10T05:00:00Z" } = {}) {
       delete buckets[b][k];
     },
   };
+  const feedbackStore = {
+    list: async (date) => feedback.filter((answer) => answer.date === date),
+    remove: async (date, id) => removed.push(`${date} ${id}`),
+  };
+  const removed = [];
   const clock = () => new Date(now);
   const handler = createHandler({
     store,
+    feedbackStore,
     verify: async (token) => (token === "bad" ? null : token),
     admins: ["editor"],
     now: clock,
@@ -47,15 +58,17 @@ function setup({ site = {}, queue = {}, now = "2027-01-10T05:00:00Z" } = {}) {
     now: clock,
   });
   const call = async (method, path, body, token = "editor") => {
+    const url = new URL(`https://site/api/editor${path}`);
     const response = await handler({
-      rawPath: `/api/editor${path}`,
+      rawPath: url.pathname,
+      queryStringParameters: Object.fromEntries(url.searchParams),
       requestContext: { http: { method } },
       headers: token ? { "x-auth-token": token } : {},
       body: body === undefined ? undefined : JSON.stringify(body),
     });
     return { status: response.statusCode, body: JSON.parse(response.body) };
   };
-  return { buckets, call, publish, announced };
+  return { buckets, call, publish, announced, removed };
 }
 
 test("days open at 8am in Singapore", () => {
@@ -269,4 +282,32 @@ test("lines of the picture are few and even", () => {
     [2, 3],
   ]);
   assert.equal(breakLines([50, 10], 1, 40), null);
+});
+
+test("only editors can see feedback and remove an answer", async () => {
+  const id = "0b5c1a52-7f0e-4c55-9a53-5f7a4a0f1c11";
+  const { call, removed } = setup({
+    feedback: [
+      {
+        date: "2027-01-09",
+        id,
+        difficulty: "hard",
+        liked: true,
+        comment: "Shiok!",
+        hints: 1,
+        seconds: null,
+        updatedAt: "2027-01-09T01:00:00Z",
+      },
+    ],
+  });
+  const path = "/feedback?from=2027-01-01&to=2027-01-10";
+  assert.equal((await call("GET", path, undefined, "player")).status, 403);
+  const { status, body } = await call("GET", path);
+  assert.equal(status, 200);
+  assert.equal(body.feedback[0].comments[0].comment, "Shiok!");
+  assert.equal(
+    (await call("DELETE", `/feedback/2027-01-09/${id}`)).status,
+    200,
+  );
+  assert.deepEqual(removed, [`2027-01-09 ${id}`]);
 });

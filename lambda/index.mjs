@@ -1,9 +1,13 @@
-// The three Lambda entry points, wired to S3, Auth0 and Telegram:
+// The four Lambda entry points, wired to S3, DynamoDB, Auth0 and Telegram:
 //   index.handler  the editor API (app.mjs)
 //   index.publish  the daily publisher (publish.mjs)
 //   index.page     each clue's page and picture, for shared links (page.mjs)
+//   index.feedback  saves players' feedback, for anyone
 
 import { createVerifier, list } from "@jeremyyap/shared/lambda/auth";
+import { createFeedbackHandler } from "@jeremyyap/shared/lambda/feedback";
+import { createFeedbackStore } from "@jeremyyap/shared/lambda/feedbackStore";
+import { DynamoDBClient } from "@aws-sdk/client-dynamodb";
 import { S3Client } from "@aws-sdk/client-s3";
 import { createHandler } from "./app.mjs";
 import { createPageHandler } from "./page.mjs";
@@ -14,6 +18,8 @@ const {
   QUEUE_BUCKET,
   SITE_BUCKET,
   SITE_URL,
+  FEEDBACK_TABLE,
+  FEEDBACK_LIMIT_KEY,
   AUDIENCE,
   TOKEN_ISSUER,
   JWKS_URI,
@@ -26,6 +32,11 @@ const store = createS3Store(new S3Client({}), {
   queue: QUEUE_BUCKET,
   site: SITE_BUCKET,
 });
+
+const feedbackStore = createFeedbackStore(
+  new DynamoDBClient({}),
+  FEEDBACK_TABLE,
+);
 
 // Only the API has these settings; the other functions run without them.
 const verify =
@@ -59,6 +70,16 @@ async function announce(date) {
   }
 }
 
-export const handler = createHandler({ store, verify, admins: list(ADMINS) });
+export const handler = createHandler({
+  store,
+  feedbackStore,
+  verify,
+  admins: list(ADMINS),
+});
 export const publish = createPublisher({ store, announce });
 export const page = createPageHandler({ store, siteUrl: SITE_URL });
+
+// Only the feedback function has the key.
+export const feedback =
+  FEEDBACK_LIMIT_KEY &&
+  createFeedbackHandler({ store: feedbackStore, limitKey: FEEDBACK_LIMIT_KEY });

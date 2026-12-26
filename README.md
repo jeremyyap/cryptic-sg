@@ -39,6 +39,10 @@ which other projects use too.
 - **Publishing:** a Lambda runs at 8am Singapore time. It publishes every queued
   clue that's due, so it catches up on a day it missed. On a day with no clue,
   the last one stays up.
+- **Feedback:** after solving, players can say how hard the clue was, whether
+  they liked it, and add a comment, without logging in. It goes to a DynamoDB
+  table through `/api/feedback/`, and shows under each published clue in the
+  editor. In development nothing is sent.
 - **Shared links:** each clue has its own page, `/YYYY-MM-DD`, so that chat apps
   can show the clue on that day's tiles. A Lambda adds the preview tags to
   `index.html` and draws the picture, `/YYYY-MM-DD.png`.

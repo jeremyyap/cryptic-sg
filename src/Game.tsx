@@ -11,6 +11,7 @@ import {
 import useMediaQuery from "./useMediaQuery";
 import AnswerTiles from "./AnswerTiles";
 import ClueText from "./ClueText";
+import Feedback from "./Feedback";
 import HintCup from "./HintCup";
 import {
   hintCount,
@@ -238,6 +239,7 @@ export default function Game({ clue, preview = false }: Props) {
                 Share
               </button>
               <p className="quiet">{notice || "New clues come out at 8am."}</p>
+              <Feedback date={clue.date} solve={{ hints: hintCount(hints) }} />
             </>
           )}
         </section>
