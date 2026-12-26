@@ -21,7 +21,7 @@ env:
   AWS_REGION: ap-southeast-1
   TF_IN_AUTOMATION: "1"
   TF_INPUT: "0"
-  # Made in jeremyyap/xword.sg (terraform/cryptic_github.tf).
+  # Made in jeremyyap/xword-sg (terraform/cryptic_github.tf).
   AWS_PLAN_ROLE_ARN: arn:aws:iam::511953983179:role/cryptic_github_plan
   AWS_DEPLOY_ROLE_ARN: arn:aws:iam::511953983179:role/cryptic_github_deploy
   # Who may use the editor: Auth0 user IDs, comma-separated.
