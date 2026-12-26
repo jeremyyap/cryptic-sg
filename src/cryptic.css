@@ -99,7 +99,7 @@ button {
   margin-bottom: 38px;
   /* The player sets the day's tiles, and colours to go with them for the
      sign and buttons (lambda/tiles.mjs). */
-  background: url("/tiles/blossom.svg") center top;
+  background: var(--tiles, url("/tiles/blossom.svg")) center top;
 
   @media (max-height: 720px) {
     height: 52px;
@@ -149,6 +149,56 @@ button {
   &[data-colour="yellow"] {
     background: var(--yellow);
     color: #111111;
+  }
+}
+
+/* On wide screens the tiles carry on down both sides, and the clue sits on a
+   card that runs off the bottom of the page. */
+@media (min-width: 900px) {
+  .page {
+    position: relative;
+    isolation: isolate;
+    min-height: 100vh;
+    background: var(--tiles) center top;
+
+    @media (prefers-color-scheme: dark) {
+      background-blend-mode: multiply;
+      background-color: #8a8780;
+    }
+
+    &::before {
+      content: "";
+      position: absolute;
+      z-index: -1;
+      inset: 104px 32px 0;
+      /* The tiles are 64px and centred, so this ends the sides at the edge or
+         the middle of a tile, 32px to 64px in. */
+      inset-inline: calc(32px + mod(50% - 32px, 32px));
+      border: 4px solid #fbfaf6;
+      border-bottom: none;
+      border-radius: 32px 32px 0 0;
+      background: var(--canvas);
+
+      @media (max-height: 720px) {
+        top: 52px;
+      }
+    }
+
+    .header {
+      background: none;
+    }
+
+    @media (prefers-color-scheme: light) {
+      &::before,
+      .sign,
+      .round-button {
+        border-color: var(--ink);
+      }
+      .sign,
+      .round-button {
+        box-shadow: none;
+      }
+    }
   }
 }
 
