@@ -2,13 +2,13 @@
 <clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
 <g clip-path="url(#tile)">
 <rect width="64" height="64" rx="14" fill="#fbfaf6"/>
-<g transform="rotate(0 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
-<g transform="rotate(90 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
-<g transform="rotate(180 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
-<g transform="rotate(270 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
-<path transform="translate(32 32)" fill="#1f4e9c" stroke="#1f4e9c" stroke-width="1" stroke-linejoin="round" d="M-7.4 -7.4L-2.11 -7.40A3.05 3.05 0 1 1 2.11 -7.40L7.40 -7.40L7.40 -2.79A3.55 3.55 0 1 0 7.40 2.79L7.40 7.40L2.11 7.40A3.05 3.05 0 1 1 -2.11 7.40L-7.40 7.40L-7.40 2.11A3.05 3.05 0 1 1 -7.40 -2.11L-7.40 -7.40Z"/>
-<circle cx="0" cy="0" r="18" fill="#f6c90e"/>
-<circle cx="0" cy="64" r="18" fill="#f6c90e"/>
-<circle cx="64" cy="0" r="18" fill="#f6c90e"/>
-<circle cx="64" cy="64" r="18" fill="#f6c90e"/></g>
+<g transform="rotate(0 32 32)"><path fill="none" stroke="#f6c90e" stroke-width="6.6" d="M4.78 -6.78A11 11 0 1 1 -6.78 4.78"/></g>
+<g transform="rotate(90 32 32)"><path fill="none" stroke="#f6c90e" stroke-width="6.6" d="M4.78 -6.78A11 11 0 1 1 -6.78 4.78"/></g>
+<g transform="rotate(180 32 32)"><path fill="none" stroke="#f6c90e" stroke-width="6.6" d="M4.78 -6.78A11 11 0 1 1 -6.78 4.78"/></g>
+<g transform="rotate(270 32 32)"><path fill="none" stroke="#f6c90e" stroke-width="6.6" d="M4.78 -6.78A11 11 0 1 1 -6.78 4.78"/></g>
+<g transform="rotate(0 32 32)"><path fill="none" stroke="#d7261e" stroke-width="5.8" d="M26.20 18.92A7.8 7.8 0 1 1 37.80 18.92"/></g>
+<g transform="rotate(90 32 32)"><path fill="none" stroke="#d7261e" stroke-width="5.8" d="M26.20 18.92A7.8 7.8 0 1 1 37.80 18.92"/></g>
+<g transform="rotate(180 32 32)"><path fill="none" stroke="#d7261e" stroke-width="5.8" d="M26.20 18.92A7.8 7.8 0 1 1 37.80 18.92"/></g>
+<g transform="rotate(270 32 32)"><path fill="none" stroke="#d7261e" stroke-width="5.8" d="M26.20 18.92A7.8 7.8 0 1 1 37.80 18.92"/></g>
+<path transform="translate(32 32)" fill="#1f4e9c" stroke="#1f4e9c" stroke-width="1" stroke-linejoin="round" d="M-6.4 -6.4L-1.70 -6.40A2.55 2.55 0 1 1 1.70 -6.40L6.40 -6.40L6.40 -2.39A3.05 3.05 0 1 0 6.40 2.39L6.40 6.40L1.70 6.40A2.55 2.55 0 1 1 -1.70 6.40L-6.40 6.40L-6.40 1.70A2.55 2.55 0 1 1 -6.40 -1.70L-6.40 -6.40Z"/></g>
 </svg>
