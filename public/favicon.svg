@@ -1,8 +1,14 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+<clipPath id="tile"><rect width="64" height="64" rx="14"/></clipPath>
+<g clip-path="url(#tile)">
 <rect width="64" height="64" rx="14" fill="#fbfaf6"/>
 <g transform="rotate(0 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
 <g transform="rotate(90 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
 <g transform="rotate(180 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
 <g transform="rotate(270 32 32)"><path fill="none" stroke="#d7261e" stroke-width="7" d="M25.80 17.81A8.1 8.1 0 1 1 38.20 17.81"/></g>
 <path transform="translate(32 32)" fill="#1f4e9c" stroke="#1f4e9c" stroke-width="1" stroke-linejoin="round" d="M-7.4 -7.4L-2.11 -7.40A3.05 3.05 0 1 1 2.11 -7.40L7.40 -7.40L7.40 -2.79A3.55 3.55 0 1 0 7.40 2.79L7.40 7.40L2.11 7.40A3.05 3.05 0 1 1 -2.11 7.40L-7.40 7.40L-7.40 2.11A3.05 3.05 0 1 1 -7.40 -2.11L-7.40 -7.40Z"/>
+<circle cx="0" cy="0" r="18" fill="#f6c90e"/>
+<circle cx="0" cy="64" r="18" fill="#f6c90e"/>
+<circle cx="64" cy="0" r="18" fill="#f6c90e"/>
+<circle cx="64" cy="64" r="18" fill="#f6c90e"/></g>
 </svg>
