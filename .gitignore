@@ -1,0 +1,14 @@
+node_modules
+dist
+*.local
+*.log
+.DS_Store
+.env
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.zip
+
+# Clues are never in this repo
+public/cryptics/

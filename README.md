@@ -1,0 +1,56 @@
+# Cryptic SG
+
+A cryptic clue a day with a local twist, at https://cryptic.jeremyy.dev, with
+three hints: the definition, the indicators, and one letter that the player
+picks. In a double or triple definition, the indicators hint marks the other
+definitions. Progress is kept in the browser.
+
+Clues aren't part of this repo.
+
+## Development
+
+Needs Node 22+ (the Lambdas run on Node 26).
+
+```bash
+npm install
+npm run dev
+```
+
+Clues are read from `public/cryptics/`, which is not in git: add
+`YYYY-MM-DD.json`, `latest.json` and `index.json` files there to play locally.
+`lambda/clue.d.mts` describes a clue, and `index.json` is
+`{ "dates": ["YYYY-MM-DD"] }`.
+
+`npm test --prefix lambda` tests the editor's API, the publisher and the shared
+pages, after `npm install --prefix lambda`. In development,
+`localStorage["cryptic:editor:dev-token"]` stands in for a login; production
+builds leave that out.
+
+The login code comes from
+[jeremyyap.github.io](https://github.com/jeremyyap/jeremyyap.github.io/tree/main/shared),
+which other projects use too.
+
+## How it works
+
+- **Queueing clues:** `/editor/` writes, previews and schedules them, for the
+  accounts in the `EDITOR_ADMINS` secret. To add one, log in to the editor: it
+  shows the account's ID. Clues wait in a private bucket, where removed and
+  overwritten ones are kept for 30 days.
+- **Publishing:** a Lambda runs at 8am Singapore time. It publishes every queued
+  clue that's due, so it catches up on a day it missed. On a day with no clue,
+  the last one stays up.
+- **Shared links:** each clue has its own page, `/YYYY-MM-DD`, so that chat apps
+  can show the clue on that day's tiles. A Lambda adds the preview tags to
+  `index.html` and draws the picture, `/YYYY-MM-DD.png`.
+
+Everything is on AWS, in `terraform/`. The site's DNS records are in the
+jeremyyap.github.io repo.
+
+## Deploying
+
+Pushing to `main` runs `.github/workflows/deploy.yml`. It builds and tests the
+site and shows the Terraform plan, then waits for approval of the `production`
+environment before applying it. Pull requests stop at the plan.
+
+It needs the secret `EDITOR_ADMINS`. `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
+are optional: with both set, each new clue is posted to that chat.
