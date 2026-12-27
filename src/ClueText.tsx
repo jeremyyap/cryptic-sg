@@ -1,4 +1,10 @@
-import { clueWords, enumeration, type Clue } from "../lambda/clue.mjs";
+import {
+  clueWords,
+  enumeration,
+  joinWords,
+  spaceBefore,
+  type Clue,
+} from "../lambda/clue.mjs";
 import type { Hints } from "./progress";
 
 type Props = {
@@ -37,10 +43,10 @@ export default function ClueText({ clue, show }: Props) {
 
   const textOf = (positions: number[]) =>
     runsOf(positions, isIndicator).map((run, r) => {
-      const text = run.positions.map((i) => words[i]).join(" ");
+      const text = joinWords(run.positions.map((i) => words[i]));
       return (
         <span key={run.positions[0]}>
-          {r > 0 && " "}
+          {r > 0 && spaceBefore(words[run.positions[0]])}
           {run.label ? <mark className="indicator">{text}</mark> : text}
         </span>
       );
@@ -50,13 +56,14 @@ export default function ClueText({ clue, show }: Props) {
     <p className="clue">
       {runsOf([...words.keys()], definitionAt).map((run) => (
         <span key={run.positions[0]}>
+          {run.positions[0] > 0 && spaceBefore(words[run.positions[0]])}
           {run.label >= 0 ? (
             <mark className="definition">{textOf(run.positions)}</mark>
           ) : (
             textOf(run.positions)
-          )}{" "}
+          )}
         </span>
-      ))}
+      ))}{" "}
       <span className="enumeration">({enumeration(clue.answer)})</span>
     </p>
   );

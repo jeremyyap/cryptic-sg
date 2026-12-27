@@ -6,7 +6,19 @@ export const MAX_DEFINITIONS = 3;
 const MAX_TEXT = 500;
 
 // The words of a clue. Marks (definition, indicators) are positions in this.
-export const clueWords = (text) => text.split(/\s+/).filter(Boolean);
+// Each part of a hyphenated word can be marked: "Arrow-like" -> "Arrow", "-like".
+export const clueWords = (text) =>
+  text
+    .replace(/(\p{L})(?=-\p{L})/gu, "$1 ")
+    .split(/\s+/)
+    .filter(Boolean);
+
+// What goes between a word and the one before it.
+export const spaceBefore = (word) => (/^-\p{L}/u.test(word) ? "" : " ");
+
+// Puts words from clueWords back together.
+export const joinWords = (words) =>
+  words.map((word, i) => (i > 0 ? spaceBefore(word) : "") + word).join("");
 
 // "ICE KACANG" -> "3,6"; "T-SHIRT" -> "1-5".
 export const enumeration = (answer) =>

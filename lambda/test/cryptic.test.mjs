@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHandler } from "../app.mjs";
-import { clueWords, enumeration, validateClue } from "../clue.mjs";
+import { clueWords, enumeration, joinWords, validateClue } from "../clue.mjs";
 import { createPageHandler } from "../page.mjs";
 import { breakLines } from "../picture.mjs";
 import { createPublisher } from "../publish.mjs";
@@ -80,6 +80,13 @@ test("enumeration follows the answer's words", () => {
   assert.equal(enumeration("DURIAN"), "6");
   assert.equal(enumeration("ICE KACANG"), "3,6");
   assert.equal(enumeration("T-SHIRT"), "1-5");
+});
+
+test("each part of a hyphenated word can be marked", () => {
+  const text = "Arrow-like sign - T-shirt";
+  const words = clueWords(text);
+  assert.deepEqual(words, ["Arrow", "-like", "sign", "-", "T", "-shirt"]);
+  assert.equal(joinWords(words), text);
 });
 
 test("clue checks", () => {

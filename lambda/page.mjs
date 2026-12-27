@@ -2,7 +2,7 @@
 // is the site's index.html with the clue in its preview tags: chat apps read
 // those without running the player, so they must be there from the start.
 
-import { clueWords, enumeration } from "./clue.mjs";
+import { clueWords, enumeration, joinWords } from "./clue.mjs";
 import { drawPicture } from "./picture.mjs";
 import { key } from "./schedule.mjs";
 import { signColour, tilePath } from "./tiles.mjs";
@@ -24,7 +24,7 @@ const formatDate = (date) =>
   });
 
 function previewTags(clue, siteUrl) {
-  const text = `${clueWords(clue.clue).join(" ")} (${enumeration(clue.answer)})`;
+  const text = `${joinWords(clueWords(clue.clue))} (${enumeration(clue.answer)})`;
   const tags = {
     "og:site_name": "Cryptic SG",
     "og:title": text,
