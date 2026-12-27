@@ -13,11 +13,15 @@ import AnswerTiles from "./AnswerTiles";
 import ClueText from "./ClueText";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
+import { TutorialLinks, TutorialNext, TutorialText } from "./Tutorial";
+import { HOW_TO_PLAY, type Tutorial } from "./tutorials";
 import {
   hintCount,
+  isNewPlayer,
   loadProgress,
   newProgress,
   saveProgress,
+  saveTutorialDone,
   type Hints,
 } from "./progress";
 
@@ -25,6 +29,8 @@ type Props = {
   clue: Clue;
   // The editor's preview: nothing is saved or shared.
   preview?: boolean;
+  // The clue is this tutorial's: it's explained, and its answer isn't saved.
+  tutorial?: Tutorial;
 };
 
 const hintsText = (hints: Hints) => {
@@ -65,11 +71,22 @@ const isElsewhere = (target: EventTarget | null) =>
   (target instanceof HTMLElement &&
     target.closest("input, textarea, select") !== null);
 
-export default function Game({ clue, preview = false }: Props) {
+export default function Game({ clue, preview = false, tutorial }: Props) {
+  const isDaily = !preview && !tutorial;
   const solution = answerLetters(clue.answer);
-  const [progress, setProgress] = useState(() =>
-    preview ? newProgress(clue.answer) : loadProgress(clue.date, clue.answer),
-  );
+  const [progress, setProgress] = useState(() => {
+    if (isDaily) {
+      return loadProgress(clue.date, clue.answer);
+    }
+    const blank = newProgress(clue.answer);
+    // A tutorial starts with the marks showing, for its text to explain.
+    return tutorial
+      ? {
+          ...blank,
+          hints: { ...blank.hints, definition: true, indicators: true },
+        }
+      : blank;
+  });
   const { letters, hints, solved } = progress;
   const [selected, setSelected] = useState(() =>
     Math.max(letters.indexOf(""), 0),
@@ -80,12 +97,14 @@ export default function Game({ clue, preview = false }: Props) {
   const [notice, setNotice] = useState("");
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   const isFull = letters.every(Boolean);
+  const [isNew] = useState(isNewPlayer);
+  const notes = hintNotes(clue, hints);
 
   useEffect(() => {
-    if (!preview) {
+    if (isDaily) {
       saveProgress(clue.date, progress);
     }
-  }, [preview, clue.date, progress]);
+  }, [isDaily, clue.date, progress]);
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
@@ -126,6 +145,9 @@ export default function Game({ clue, preview = false }: Props) {
     }
     if (letters.join("") === solution) {
       setProgress((progress) => ({ ...progress, solved: true }));
+      if (tutorial) {
+        saveTutorialDone(tutorial.id);
+      }
       setIsPicking(false);
     } else {
       setIsWrong(true);
@@ -151,7 +173,7 @@ export default function Game({ clue, preview = false }: Props) {
     if (solved || e.ctrlKey || e.metaKey || e.altKey || isElsewhere(e.target)) {
       return;
     }
-    const button = e.target instanceof Element && e.target.closest("button");
+    const button = e.target instanceof Element && e.target.closest("button, a");
     if (e.key === "Escape") {
       setIsPicking(false);
     } else if (e.key === "ArrowLeft") {
@@ -159,7 +181,7 @@ export default function Game({ clue, preview = false }: Props) {
     } else if (e.key === "ArrowRight") {
       move(1);
     } else if (e.key === "Enter") {
-      // A focused button, other than a tile, does its own thing.
+      // A focused button or link, other than a tile, does its own thing.
       if (button && !button.classList.contains("tile")) {
         return;
       }
@@ -215,6 +237,7 @@ export default function Game({ clue, preview = false }: Props) {
 
   return (
     <>
+      {tutorial && <TutorialLinks />}
       <ClueText
         clue={clue}
         show={solved ? { definition: true, indicators: true } : hints}
@@ -231,9 +254,12 @@ export default function Game({ clue, preview = false }: Props) {
 
       {solved ? (
         <section className="solved" role="status">
-          <h2>Solved with {hintsText(hints)}!</h2>
+          <h2>
+            {tutorial ? "You got it!" : `Solved with ${hintsText(hints)}!`}
+          </h2>
           <p className="explanation">{clue.explanation}</p>
-          {!preview && (
+          {tutorial && <TutorialNext tutorial={tutorial} />}
+          {isDaily && (
             <>
               <button type="button" className="main-button" onClick={share}>
                 Share
@@ -245,21 +271,34 @@ export default function Game({ clue, preview = false }: Props) {
         </section>
       ) : (
         <>
-          <button
-            type="button"
-            className="main-button"
-            disabled={!isFull}
-            onClick={check}
-          >
-            Check
-          </button>
-          <p className="message" role="status">
+          {(!tutorial || isFull) && (
+            <button
+              type="button"
+              className="main-button"
+              disabled={!isFull}
+              onClick={check}
+            >
+              Check
+            </button>
+          )}
+          <div className="message" role="status">
             {isPicking
               ? "Pick a tile to reveal its letter."
               : isWrong
                 ? "Not quite. Try again."
-                : hintNotes(clue, hints)}
-          </p>
+                : tutorial
+                  ? !isFull && (
+                      <TutorialText tutorial={tutorial} letters={letters} />
+                    )
+                  : notes
+                    ? notes
+                    : isDaily &&
+                      isNew && (
+                        <a href={HOW_TO_PLAY}>
+                          New to cryptics? See how to play
+                        </a>
+                      )}
+          </div>
           <div className="hints" role="group" aria-label="Hints">
             <HintCup
               label="Definition"

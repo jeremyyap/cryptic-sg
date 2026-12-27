@@ -46,6 +46,41 @@ export function saveProgress(date: string, progress: Progress): void {
   }
 }
 
+const TUTORIALS_KEY = "cryptic:tutorials";
+
+// The IDs of the tutorials that the player has solved.
+export function doneTutorials(): string[] {
+  try {
+    return JSON.parse(localStorage.getItem(TUTORIALS_KEY) ?? "[]");
+  } catch {
+    return [];
+  }
+}
+
+export function saveTutorialDone(id: string): void {
+  try {
+    const done = new Set([...doneTutorials(), id]);
+    localStorage.setItem(TUTORIALS_KEY, JSON.stringify([...done]));
+  } catch {
+    // Storage full or disabled: it won't be ticked.
+  }
+}
+
+// Whether the player hasn't solved anything yet, not even a tutorial.
+export function isNewPlayer(): boolean {
+  if (doneTutorials().length > 0) {
+    return false;
+  }
+  try {
+    const prefix = storageKey("");
+    return !Object.keys(localStorage).some(
+      (key) => key.startsWith(prefix) && read(key.slice(prefix.length))?.solved,
+    );
+  } catch {
+    return true;
+  }
+}
+
 export function clueStatus(date: string): "solved" | "started" | null {
   const saved = read(date);
   if (!saved) {
