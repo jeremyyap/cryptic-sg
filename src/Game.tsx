@@ -11,7 +11,6 @@ import AnagramHelper from "./AnagramHelper";
 import type { MixLetter } from "./anagram";
 import AnswerTiles from "./AnswerTiles";
 import ClueText from "./ClueText";
-import Condiment from "./Condiment";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
 import LetterKeyboard from "./LetterKeyboard";
@@ -304,12 +303,10 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
               {!tutorial && (
                 <button
                   type="button"
-                  className="mix-button"
+                  className="anagram-button"
                   onClick={() => setIsMixing(true)}
                 >
-                  <Condiment letter="" kind="sauce" />
-                  <Condiment letter="" kind="pepper" />
-                  Mix letters
+                  Anagram helper
                 </button>
               )}
             </div>

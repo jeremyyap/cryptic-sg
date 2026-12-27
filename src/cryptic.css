@@ -353,23 +353,13 @@ a {
   gap: 10px;
 }
 
-.mix-button {
-  display: flex;
-  align-items: center;
-  gap: 3px;
+.anagram-button {
   min-height: 46px;
-  padding: 0 16px 0 12px;
+  padding: 0 18px;
   border-radius: 30px;
   background: var(--paper);
   box-shadow: 0 3px 0 var(--shade);
   font-weight: 700;
-
-  svg {
-    width: 17px;
-  }
-  svg + svg {
-    margin-right: 5px;
-  }
 }
 
 /* A letter on a sauce bottle or a pepper shaker. */
@@ -396,7 +386,6 @@ a {
 .pepper {
   .body {
     fill: #fbfaf6;
-    /* Shows it up on the button, which is the same white. */
     stroke: #b3ac9e;
     stroke-width: 1.5px;
   }
@@ -443,6 +432,8 @@ a {
 
   h2 {
     margin: 0;
+    /* Clears the close button on the narrowest phones. */
+    font-size: min(26px, 6.3vw);
   }
 }
 .anagram-words {

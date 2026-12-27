@@ -131,7 +131,7 @@ export default function AnagramHelper({ clue, mix, setMix }: Props) {
 
   return (
     <div className="anagram">
-      <h2>Mix letters</h2>
+      <h2>Anagram helper</h2>
       <div
         ref={shelves}
         className="anagram-shelves"
