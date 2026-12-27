@@ -408,7 +408,30 @@ a {
   }
 }
 
-/* The anagram helper. */
+/* The anagram helper. It's tall, so that everything fits on a small phone
+   without scrolling unless the clue is long. */
+.modal:has(.anagram) {
+  padding-block: 20px 18px;
+
+  @media (max-height: 650px) {
+    max-height: 94dvh;
+    padding-block: 12px;
+
+    .close-button {
+      top: 4px;
+    }
+    .anagram {
+      gap: 10px;
+    }
+    .anagram-table {
+      min-height: 112px;
+      padding: 14px 0 8px;
+    }
+    .hg-theme-default .hg-button {
+      height: 38px;
+    }
+  }
+}
 .anagram {
   display: grid;
   justify-items: center;
@@ -467,11 +490,11 @@ a {
   /* As big as fits, so that ten stand in a row on a phone. */
   grid-template-columns: repeat(
     var(--columns),
-    min(48px, (100vw - 72px) / var(--columns), 400px / var(--columns))
+    min(var(--largest), (100vw - 72px) / var(--columns))
   );
   align-items: end;
   justify-content: center;
-  gap: 14px 0;
+  gap: 8px 0;
   justify-self: stretch;
   min-height: 126px;
   margin: 0 -14px;

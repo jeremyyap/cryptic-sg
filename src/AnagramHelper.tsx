@@ -34,13 +34,11 @@ function countText(count: number, needed: number): string {
   if (count === 0) {
     return `The answer has ${needed} letters.`;
   }
-  const letters = `${count} ${count === 1 ? "letter" : "letters"}`;
-  if (count === needed) {
-    return `${letters}, the same as the answer.`;
+  const letters = `${count} of ${needed} letters.`;
+  if (count === MAX_MIX) {
+    return `${letters} No room for more.`;
   }
-  return count > needed
-    ? `${letters}, but the answer has ${needed}. Tap one to take it away.`
-    : `${letters}. The answer has ${needed}.`;
+  return count > needed ? `${letters} Tap one to remove it.` : letters;
 }
 
 // Slides everything on the table from where it was to where it is now, with
@@ -138,7 +136,13 @@ export default function AnagramHelper({ clue, mix, setMix }: Props) {
         className="anagram-table"
         role="group"
         aria-label="Letters"
-        style={{ "--columns": columns } as CSSProperties}
+        style={
+          {
+            "--columns": columns,
+            // Two rows are smaller, to leave room for the keyboard.
+            "--largest": mix.length > 10 ? "31px" : "48px",
+          } as CSSProperties
+        }
       >
         {mix.length === 0 && (
           <p className="anagram-empty">Tap words or type letters to mix up.</p>
@@ -148,7 +152,7 @@ export default function AnagramHelper({ clue, mix, setMix }: Props) {
             key={id}
             type="button"
             data-id={id}
-            aria-label={`Take away ${letter}`}
+            aria-label={`Remove ${letter}`}
             onClick={() => setMix(mix.filter((item) => item.id !== id))}
           >
             <Condiment letter={letter} kind={kind} />
