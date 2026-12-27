@@ -133,6 +133,51 @@ export default function AnagramHelper({ clue, mix, setMix }: Props) {
   return (
     <div className="anagram">
       <h2>Mix letters</h2>
+      <div
+        ref={table}
+        className="anagram-table"
+        role="group"
+        aria-label="Letters"
+        style={{ "--columns": columns } as CSSProperties}
+      >
+        {mix.length === 0 && (
+          <p className="anagram-empty">Tap words or type letters to mix up.</p>
+        )}
+        {mix.map(({ id, letter, kind }) => (
+          <button
+            key={id}
+            type="button"
+            data-id={id}
+            aria-label={`Take away ${letter}`}
+            onClick={() => setMix(mix.filter((item) => item.id !== id))}
+          >
+            <Condiment letter={letter} kind={kind} />
+          </button>
+        ))}
+      </div>
+      <p className="quiet" role="status">
+        {countText(mix.length, answerLetters(clue.answer).length)}
+      </p>
+      <button
+        type="button"
+        className="main-button"
+        disabled={mix.length < 2}
+        onClick={() => {
+          hopNext();
+          setMix(shuffle(mix));
+        }}
+      >
+        Shuffle
+      </button>
+      {hasTouchScreen && (
+        <button
+          type="button"
+          className="anagram-switch"
+          onClick={() => setIsTyping(!isTyping)}
+        >
+          {isTyping ? "Pick from the clue" : "Type letters"}
+        </button>
+      )}
       {isTyping ? (
         <LetterKeyboard name="anagram-keyboard" onType={type} onErase={erase} />
       ) : (
@@ -167,51 +212,6 @@ export default function AnagramHelper({ clue, mix, setMix }: Props) {
           })}
         </div>
       )}
-      {hasTouchScreen && (
-        <button
-          type="button"
-          className="anagram-switch"
-          onClick={() => setIsTyping(!isTyping)}
-        >
-          {isTyping ? "Pick from the clue" : "Type letters"}
-        </button>
-      )}
-      <div
-        ref={table}
-        className="anagram-table"
-        role="group"
-        aria-label="Letters"
-        style={{ "--columns": columns } as CSSProperties}
-      >
-        {mix.length === 0 && (
-          <p className="anagram-empty">Tap words or type letters to mix up.</p>
-        )}
-        {mix.map(({ id, letter, kind }) => (
-          <button
-            key={id}
-            type="button"
-            data-id={id}
-            aria-label={`Take away ${letter}`}
-            onClick={() => setMix(mix.filter((item) => item.id !== id))}
-          >
-            <Condiment letter={letter} kind={kind} />
-          </button>
-        ))}
-      </div>
-      <button
-        type="button"
-        className="main-button"
-        disabled={mix.length < 2}
-        onClick={() => {
-          hopNext();
-          setMix(shuffle(mix));
-        }}
-      >
-        Shuffle
-      </button>
-      <p className="quiet" role="status">
-        {countText(mix.length, answerLetters(clue.answer).length)}
-      </p>
     </div>
   );
 }

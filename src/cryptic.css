@@ -455,6 +455,8 @@ a {
   text-underline-offset: 3px;
 }
 .anagram-empty {
+  padding: 0 14px;
+  text-wrap: balance;
   align-self: center;
   color: #111111;
   font-weight: 600;
@@ -877,7 +879,8 @@ a {
   justify-self: stretch;
   width: auto;
   margin: 0 -20px;
-  padding: 0;
+  /* The last row's shadow. */
+  padding: 0 0 2px;
   background: none;
 
   .hg-row {
