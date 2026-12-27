@@ -14,7 +14,7 @@ import ClueText from "./ClueText";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
 import { TutorialLinks, TutorialNext, TutorialText } from "./Tutorial";
-import { TUTORIALS, tutorialLink, type Tutorial } from "./tutorials";
+import { HOW_TO_PLAY, type Tutorial } from "./tutorials";
 import {
   hintCount,
   isNewPlayer,
@@ -294,8 +294,8 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
                     ? notes
                     : isDaily &&
                       isNew && (
-                        <a href={tutorialLink(TUTORIALS[0])}>
-                          New to cryptics? Try a practice clue
+                        <a href={HOW_TO_PLAY}>
+                          New to cryptics? See how to play
                         </a>
                       )}
           </div>
