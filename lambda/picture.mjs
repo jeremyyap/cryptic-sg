@@ -4,7 +4,7 @@
 import { readFile } from "node:fs/promises";
 import { fileURLToPath } from "node:url";
 import { initWasm, Resvg } from "@resvg/resvg-wasm";
-import { clueWords, enumeration } from "./clue.mjs";
+import { enumeration } from "./clue.mjs";
 
 const WIDTH = 1200;
 const HEIGHT = 630;
@@ -106,7 +106,7 @@ export async function drawPicture(clue, tile, labelColour) {
   };
 
   const length = `(${enumeration(clue.answer)})`;
-  const words = clueWords(clue.clue).map(escape);
+  const words = clue.clue.trim().split(/\s+/).map(escape);
   // Widths at size 100, which scale.
   const widths = words.map((word) => measure(word, 100));
   // The length stays with the last word.

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import {
   clueWords,
   enumeration,
+  joinWords,
   MAX_DEFINITIONS,
   validateClue,
   type Clue,
@@ -107,7 +108,7 @@ export default function Editor({ api }: Props) {
     run(async () => {
       const saved: Clue = {
         ...clue,
-        clue: words.join(" "),
+        clue: joinWords(words),
         indicatorNote: clue.indicatorNote.trim(),
         explanation: clue.explanation.trim(),
       };

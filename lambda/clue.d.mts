@@ -20,6 +20,8 @@ export type Clue = {
 export const MAX_ANSWER_LETTERS: number;
 export const MAX_DEFINITIONS: number;
 export function clueWords(text: string): string[];
+export function spaceBefore(word: string): string;
+export function joinWords(words: string[]): string;
 export function enumeration(answer: string): string;
 export function answerLetters(answer: string): string;
 export function validateClue(clue: unknown, date: string): string[];
