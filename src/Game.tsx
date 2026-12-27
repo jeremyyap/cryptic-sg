@@ -108,7 +108,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
-    if (index !== hints.letter) {
+    if (!hints.letters.includes(index)) {
       setProgress((progress) => ({
         ...progress,
         letters: progress.letters.map((l, i) => (i === index ? letter : l)),
@@ -119,22 +119,30 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   const move = (by: number) =>
     setSelected((at) => Math.min(Math.max(at + by, 0), solution.length - 1));
 
+  // The nearest tile in a direction that hasn't been revealed, or the tile
+  // next door if they all have.
+  const nextTile = (from: number, by: 1 | -1) => {
+    let next = from + by;
+    while (hints.letters.includes(next)) {
+      next += by;
+    }
+    return next in letters
+      ? next
+      : Math.min(Math.max(from + by, 0), letters.length - 1);
+  };
+
   const type = (letter: string) => {
     setLetter(selected, letter);
-    // Skip over the revealed letter, unless it's the last.
-    const skips =
-      selected + 1 === hints.letter && selected + 2 < solution.length;
-    move(skips ? 2 : 1);
+    setSelected(nextTile(selected, 1));
   };
 
   // Clears the selected tile or, if there's nothing to clear, the one before.
   const erase = () => {
-    if (letters[selected] && selected !== hints.letter) {
+    if (letters[selected] && !hints.letters.includes(selected)) {
       setLetter(selected, "");
       return;
     }
-    const skips = selected - 1 === hints.letter && selected >= 2;
-    const previous = Math.max(selected - (skips ? 2 : 1), 0);
+    const previous = nextTile(selected, -1);
     setLetter(previous, "");
     setSelected(previous);
   };
@@ -161,11 +169,14 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
     }));
 
   const pick = (index: number) => {
-    setSelected(index);
-    if (isPicking) {
+    // Picking a revealed letter again doesn't use up another hint.
+    if (isPicking && !hints.letters.includes(index)) {
       setLetter(index, solution[index]);
-      revealHint({ letter: index });
+      revealHint({ letters: [...hints.letters, index] });
       setIsPicking(false);
+      setSelected(nextTile(index, 1));
+    } else {
+      setSelected(index);
     }
   };
 
@@ -210,7 +221,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
     const squares = [
       hints.definition && "🟨",
       hints.indicators && "🟦",
-      hints.letter !== null && "🟥",
+      "🟥".repeat(hints.letters.length),
     ]
       .filter(Boolean)
       .join("");
@@ -247,7 +258,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
           answer={clue.answer}
           letters={letters}
           selected={solved ? null : selected}
-          revealed={hints.letter}
+          revealed={hints.letters}
           onSelect={pick}
         />
       </div>
@@ -315,7 +326,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
             <HintCup
               label="One letter"
               colour="red"
-              used={hints.letter !== null}
+              used={hints.letters.length === solution.length}
               pressed={isPicking}
               onClick={() => setIsPicking(!isPicking)}
             />

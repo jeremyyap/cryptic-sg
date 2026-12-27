@@ -4,8 +4,8 @@ import { answerLetters } from "../lambda/clue.mjs";
 export type Hints = {
   definition: boolean;
   indicators: boolean;
-  // The position of the revealed letter.
-  letter: number | null;
+  // The positions of the revealed letters.
+  letters: number[];
 };
 export type Progress = { letters: string[]; hints: Hints; solved: boolean };
 
@@ -13,12 +13,12 @@ const storageKey = (date: string) => `cryptic:progress:${date}`;
 
 export const newProgress = (answer: string): Progress => ({
   letters: new Array(answerLetters(answer).length).fill(""),
-  hints: { definition: false, indicators: false, letter: null },
+  hints: { definition: false, indicators: false, letters: [] },
   solved: false,
 });
 
-export const hintCount = ({ definition, indicators, letter }: Hints) =>
-  Number(definition) + Number(indicators) + Number(letter !== null);
+export const hintCount = ({ definition, indicators, letters }: Hints) =>
+  Number(definition) + Number(indicators) + letters.length;
 
 function read(date: string): Progress | null {
   try {
