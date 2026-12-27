@@ -59,6 +59,11 @@ export default function HowToPlay() {
           use it again for another.
         </li>
       </ul>
+      <p>
+        The <strong>anagram helper</strong> shuffles letters from the clue, or
+        any that you type, for solving anagrams. It doesn&rsquo;t count as a
+        hint.
+      </p>
     </div>
   );
 }

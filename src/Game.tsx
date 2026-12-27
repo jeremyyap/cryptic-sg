@@ -1,7 +1,5 @@
 import { format, parseISO } from "date-fns";
 import { useEffect, useEffectEvent, useState } from "react";
-import Keyboard from "react-simple-keyboard";
-import "react-simple-keyboard/build/css/index.css";
 import {
   answerLetters,
   clueWords,
@@ -9,10 +7,14 @@ import {
   type Clue,
 } from "../lambda/clue.mjs";
 import useMediaQuery from "./useMediaQuery";
+import AnagramHelper from "./AnagramHelper";
+import type { MixLetter } from "./anagram";
 import AnswerTiles from "./AnswerTiles";
 import ClueText from "./ClueText";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
+import LetterKeyboard from "./LetterKeyboard";
+import Modal from "./Modal";
 import { TutorialLinks, TutorialNext, TutorialText } from "./Tutorial";
 import { HOW_TO_PLAY, type Tutorial } from "./tutorials";
 import {
@@ -96,6 +98,9 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   const [isPicking, setIsPicking] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
   const [hidePunctuation, setHidePunctuation] = useState(false);
+  const [isMixing, setIsMixing] = useState(false);
+  // Kept here so that closing the anagram helper doesn't clear it.
+  const [mix, setMix] = useState<MixLetter[]>([]);
   const [notice, setNotice] = useState("");
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   const isFull = letters.every(Boolean);
@@ -302,14 +307,30 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
       ) : (
         <>
           {(!tutorial || isFull) && (
-            <button
-              type="button"
-              className="main-button"
-              disabled={!isFull}
-              onClick={check}
-            >
-              Check
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                className="main-button"
+                disabled={!isFull}
+                onClick={check}
+              >
+                Check
+              </button>
+              {!tutorial && (
+                <button
+                  type="button"
+                  className="anagram-button"
+                  onClick={() => setIsMixing(true)}
+                >
+                  Anagram helper
+                </button>
+              )}
+            </div>
+          )}
+          {isMixing && (
+            <Modal onHide={() => setIsMixing(false)}>
+              <AnagramHelper clue={clue} mix={mix} setMix={setMix} />
+            </Modal>
           )}
           <div className="message" role="status">
             {isPicking
@@ -351,17 +372,10 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
             />
           </div>
           {hasTouchScreen && !preview && (
-            <Keyboard
-              layout={{
-                default: [
-                  "Q W E R T Y U I O P",
-                  "A S D F G H J K L",
-                  "Z X C V B N M {bksp}",
-                ],
-              }}
-              display={{ "{bksp}": "⌫" }}
-              mergeDisplay
-              onKeyPress={(key) => (key === "{bksp}" ? erase() : type(key))}
+            <LetterKeyboard
+              name="answer-keyboard"
+              onType={type}
+              onErase={erase}
             />
           )}
         </>
