@@ -1,3 +1,4 @@
+import classNames from "classnames";
 import {
   clueWords,
   enumeration,
@@ -6,11 +7,13 @@ import {
   type Clue,
 } from "../lambda/clue.mjs";
 import type { Hints } from "./progress";
+import { splitPunctuation } from "./punctuation";
 
 type Props = {
   clue: Clue;
   // Which marks to show.
   show: Pick<Hints, "definition" | "indicators">;
+  hidePunctuation?: boolean;
 };
 
 // Splits positions into runs of neighbours with the same label.
@@ -27,10 +30,27 @@ function runsOf<T>(positions: number[], label: (i: number) => T) {
   return runs;
 }
 
+// The punctuation always gets its own elements, so that hiding it can't move
+// the rest of the clue.
+const withPunctuation = (text: string) =>
+  splitPunctuation(text).map((part, i) =>
+    i % 2 === 1 ? (
+      <span key={i} className="punctuation">
+        {part}
+      </span>
+    ) : (
+      part
+    ),
+  );
+
 // The clue, with the words that a hint has revealed marked. Indicators are
 // marked inside definitions, so an &lit clue has one highlight all the way
 // across, while definitions side by side get one each.
-export default function ClueText({ clue, show }: Props) {
+export default function ClueText({
+  clue,
+  show,
+  hidePunctuation = false,
+}: Props) {
   const words = clueWords(clue.clue);
 
   // Which definition a word is in, if it's shown, or -1.
@@ -43,7 +63,9 @@ export default function ClueText({ clue, show }: Props) {
 
   const textOf = (positions: number[]) =>
     runsOf(positions, isIndicator).map((run, r) => {
-      const text = joinWords(run.positions.map((i) => words[i]));
+      const text = withPunctuation(
+        joinWords(run.positions.map((i) => words[i])),
+      );
       return (
         <span key={run.positions[0]}>
           {r > 0 && spaceBefore(words[run.positions[0]])}
@@ -53,7 +75,7 @@ export default function ClueText({ clue, show }: Props) {
     });
 
   return (
-    <p className="clue">
+    <p className={classNames("clue", { "hide-punctuation": hidePunctuation })}>
       {runsOf([...words.keys()], definitionAt).map((run) => (
         <span key={run.positions[0]}>
           {run.positions[0] > 0 && spaceBefore(words[run.positions[0]])}

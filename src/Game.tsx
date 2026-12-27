@@ -24,6 +24,7 @@ import {
   saveTutorialDone,
   type Hints,
 } from "./progress";
+import { hasPunctuation } from "./punctuation";
 
 type Props = {
   clue: Clue;
@@ -94,6 +95,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   // Waiting for the player to pick which letter to reveal.
   const [isPicking, setIsPicking] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
+  const [hidePunctuation, setHidePunctuation] = useState(false);
   const [notice, setNotice] = useState("");
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   const isFull = letters.every(Boolean);
@@ -252,9 +254,23 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   return (
     <>
       {tutorial && <TutorialLinks />}
+      {isDaily && (
+        <p className="quiet date">
+          {format(parseISO(clue.date), "EEEE, d MMMM")}
+          {hasPunctuation(clue.clue) && (
+            <button
+              type="button"
+              onClick={() => setHidePunctuation(!hidePunctuation)}
+            >
+              {hidePunctuation ? "Show punctuation" : "Hide punctuation"}
+            </button>
+          )}
+        </p>
+      )}
       <ClueText
         clue={clue}
         show={solved ? { definition: true, indicators: true } : hints}
+        hidePunctuation={hidePunctuation}
       />
       <div className={isWrong ? "wrong" : undefined}>
         <AnswerTiles

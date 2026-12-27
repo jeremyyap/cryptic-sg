@@ -1,5 +1,4 @@
 import { IconCalendarEvent, IconQuestionMark } from "@tabler/icons-react";
-import { format, parseISO } from "date-fns";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Clue } from "../lambda/clue.mjs";
 import { buttonColour, signColour, tilePath } from "../lambda/tiles.mjs";
@@ -97,14 +96,7 @@ export default function Player() {
         ) : (
           isLearning && <HowToPlay />
         )}
-        {clue && !isLearning && (
-          <>
-            <p className="quiet date">
-              {format(parseISO(clue.date), "EEEE, d MMMM")}
-            </p>
-            <Game key={clue.date} clue={clue} />
-          </>
-        )}
+        {clue && !isLearning && <Game key={clue.date} clue={clue} />}
         {state === "failed" && !isLearning && (
           <p className="message">
             There&rsquo;s no clue here yet. New ones come out at 8am.
