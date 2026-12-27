@@ -291,7 +291,7 @@ test("only editors can see feedback and remove an answer", async () => {
       {
         date: "2027-01-09",
         id,
-        difficulty: "hard",
+        difficulty: 5,
         liked: true,
         comment: "Shiok!",
         hints: 1,
