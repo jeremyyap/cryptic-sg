@@ -247,6 +247,10 @@ a {
     text-decoration: underline dotted 3px;
     text-underline-offset: 6px;
   }
+  /* Keeps its space, so no words move. */
+  &.hide-punctuation .punctuation {
+    visibility: hidden;
+  }
 }
 
 .enumeration {
@@ -547,13 +551,20 @@ a {
   text-wrap: balance;
 }
 
-.game a:not([class]) {
+.game a:not([class]),
+.date button {
   color: var(--blue-text);
   font-weight: 700;
   text-underline-offset: 3px;
 }
+.date button {
+  /* Fits either label, so that switching can't wrap the line and move the clue. */
+  min-width: 150px;
+  text-decoration: underline;
+}
 /* A full-sized target without pushing the clue down. */
-.date a {
+.date a,
+.date button {
   display: inline-block;
   margin-block: -10px;
   padding: 10px;
