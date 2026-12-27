@@ -60,8 +60,8 @@ export default function HowToPlay() {
         </li>
       </ul>
       <p>
-        <strong>Mix letters</strong> shuffles the letters of any words in the
-        clue, for solving anagrams. It doesn&rsquo;t count as a hint.
+        <strong>Mix letters</strong> shuffles letters from the clue, or any that
+        you type, for solving anagrams. It doesn&rsquo;t count as a hint.
       </p>
     </div>
   );

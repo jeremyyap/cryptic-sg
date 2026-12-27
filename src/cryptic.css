@@ -445,6 +445,20 @@ a {
     }
   }
 }
+.anagram-switch {
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 14px;
+  color: var(--blue-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.anagram-empty {
+  align-self: center;
+  color: #111111;
+  font-weight: 600;
+}
 .anagram-table {
   position: relative;
   display: grid;
@@ -853,6 +867,29 @@ a {
     &.hg-activeButton {
       background: var(--yellow);
       color: #111111;
+    }
+  }
+}
+
+/* In the anagram helper, it's part of the dialog. */
+.anagram .hg-theme-default.react-simple-keyboard {
+  position: static;
+  justify-self: stretch;
+  width: auto;
+  margin: 0 -20px;
+  padding: 0;
+  background: none;
+
+  .hg-row {
+    gap: 4px;
+  }
+  .hg-button {
+    height: 44px;
+    padding: 0;
+    background: var(--canvas);
+
+    &.hg-activeButton {
+      background: var(--yellow);
     }
   }
 }

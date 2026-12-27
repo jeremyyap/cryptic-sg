@@ -1,7 +1,5 @@
 import { format, parseISO } from "date-fns";
 import { useEffect, useEffectEvent, useState } from "react";
-import Keyboard from "react-simple-keyboard";
-import "react-simple-keyboard/build/css/index.css";
 import {
   answerLetters,
   clueWords,
@@ -16,6 +14,7 @@ import ClueText from "./ClueText";
 import Condiment from "./Condiment";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
+import LetterKeyboard from "./LetterKeyboard";
 import Modal from "./Modal";
 import { TutorialLinks, TutorialNext, TutorialText } from "./Tutorial";
 import { HOW_TO_PLAY, type Tutorial } from "./tutorials";
@@ -360,17 +359,10 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
             />
           </div>
           {hasTouchScreen && !preview && (
-            <Keyboard
-              layout={{
-                default: [
-                  "Q W E R T Y U I O P",
-                  "A S D F G H J K L",
-                  "Z X C V B N M {bksp}",
-                ],
-              }}
-              display={{ "{bksp}": "⌫" }}
-              mergeDisplay
-              onKeyPress={(key) => (key === "{bksp}" ? erase() : type(key))}
+            <LetterKeyboard
+              name="answer-keyboard"
+              onType={type}
+              onErase={erase}
             />
           )}
         </>

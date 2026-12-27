@@ -1,8 +1,8 @@
 // The letters in the anagram helper, in the order they stand on the table.
 export type MixLetter = {
-  id: string;
-  // The position in the clue of the word it came from.
-  word: number;
+  id: number;
+  // The position in the clue of the word it came from, or null if typed.
+  word: number | null;
   letter: string;
   kind: "sauce" | "pepper";
 };
@@ -17,16 +17,23 @@ export const wordLetters = (word: string) =>
     .toUpperCase()
     .replace(/[^A-Z]/g, "");
 
-export function addWord(
+// Adds the letters of a clue's word, or typed ones, if there's room.
+export function addLetters(
   mix: MixLetter[],
-  word: number,
   text: string,
+  word: number | null = null,
 ): MixLetter[] {
+  const letters = wordLetters(text);
+  if (mix.length + letters.length > MAX_MIX) {
+    return mix;
+  }
+  // Unlike a word's letters, the same one can be typed again.
+  const firstId = Math.max(-1, ...mix.map(({ id }) => id)) + 1;
   const startsWithSauce = mix.at(-1)?.kind !== "sauce";
   return [
     ...mix,
-    ...[...wordLetters(text)].map((letter, i): MixLetter => ({
-      id: `${word}-${i}`,
+    ...[...letters].map((letter, i): MixLetter => ({
+      id: firstId + i,
       word,
       letter,
       kind: (i % 2 === 0) === startsWithSauce ? "sauce" : "pepper",

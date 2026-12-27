@@ -1,6 +1,8 @@
 import {
+  useEffect,
   useLayoutEffect,
   useRef,
+  useState,
   type CSSProperties,
   type Dispatch,
   type SetStateAction,
@@ -12,13 +14,15 @@ import {
   type Clue,
 } from "../lambda/clue.mjs";
 import {
-  addWord,
+  addLetters,
   MAX_MIX,
   shuffle,
   wordLetters,
   type MixLetter,
 } from "./anagram";
 import Condiment from "./Condiment";
+import LetterKeyboard from "./LetterKeyboard";
+import useMediaQuery from "./useMediaQuery";
 
 type Props = {
   clue: Clue;
@@ -28,7 +32,7 @@ type Props = {
 
 function countText(count: number, needed: number): string {
   if (count === 0) {
-    return `Tap the words to mix up. The answer has ${needed} letters.`;
+    return `The answer has ${needed} letters.`;
   }
   const letters = `${count} ${count === 1 ? "letter" : "letters"}`;
   if (count === needed) {
@@ -43,7 +47,7 @@ function countText(count: number, needed: number): string {
 // a hop and a tilt if it's being shuffled.
 function useSlide(mix: MixLetter[]) {
   const table = useRef<HTMLDivElement>(null);
-  const places = useRef(new Map<string, { x: number; y: number }>());
+  const places = useRef(new Map<number, { x: number; y: number }>());
   const isShuffling = useRef(false);
 
   useLayoutEffect(() => {
@@ -53,7 +57,7 @@ function useSlide(mix: MixLetter[]) {
     places.current = new Map();
     isShuffling.current = false;
     for (const item of table.current?.querySelectorAll("button") ?? []) {
-      const id = item.dataset.id!;
+      const id = Number(item.dataset.id);
       const to = { x: item.offsetLeft, y: item.offsetTop };
       const from = before.get(id);
       places.current.set(id, to);
@@ -96,41 +100,82 @@ function useSlide(mix: MixLetter[]) {
   };
 }
 
-// Puts the letters of the clue's words on sauce bottles and pepper shakers,
+// Puts letters, from the clue's words or typed, on sauce bottles and pepper shakers,
 // to shuffle. It knows nothing that the player doesn't, so it isn't a hint.
 export default function AnagramHelper({ clue, mix, setMix }: Props) {
   const { table, hopNext } = useSlide(mix);
+  const hasTouchScreen = useMediaQuery("(pointer: coarse)");
+  // The on-screen keyboard takes the place of the words.
+  const [isTyping, setIsTyping] = useState(false);
+  const type = (letter: string) => setMix((mix) => addLetters(mix, letter));
+  const erase = () => setMix((mix) => mix.slice(0, -1));
+
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) {
+        return;
+      }
+      if (e.key === "Backspace") {
+        setMix((mix) => mix.slice(0, -1));
+      } else if (/^[a-z]$/i.test(e.key)) {
+        setMix((mix) => addLetters(mix, e.key));
+      } else {
+        return;
+      }
+      e.preventDefault();
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [setMix]);
+
   const columns = mix.length > 10 ? Math.ceil(mix.length / 2) : mix.length;
 
   return (
     <div className="anagram">
       <h2>Mix letters</h2>
-      <div className="anagram-words" role="group" aria-label="Words to mix up">
-        {clueWords(clue.clue).map((word, i) => {
-          const isUsed = mix.some((item) => item.word === i);
-          const count = wordLetters(word).length;
-          return (
-            <button
-              key={i}
-              type="button"
-              className={spaceBefore(word) ? undefined : "joined"}
-              aria-pressed={isUsed}
-              disabled={
-                count === 0 || (!isUsed && mix.length + count > MAX_MIX)
-              }
-              onClick={() =>
-                setMix(
-                  isUsed
-                    ? mix.filter((item) => item.word !== i)
-                    : addWord(mix, i, word),
-                )
-              }
-            >
-              {word}
-            </button>
-          );
-        })}
-      </div>
+      {isTyping ? (
+        <LetterKeyboard name="anagram-keyboard" onType={type} onErase={erase} />
+      ) : (
+        <div
+          className="anagram-words"
+          role="group"
+          aria-label="Words to mix up"
+        >
+          {clueWords(clue.clue).map((word, i) => {
+            const isUsed = mix.some((item) => item.word === i);
+            const count = wordLetters(word).length;
+            return (
+              <button
+                key={i}
+                type="button"
+                className={spaceBefore(word) ? undefined : "joined"}
+                aria-pressed={isUsed}
+                disabled={
+                  count === 0 || (!isUsed && mix.length + count > MAX_MIX)
+                }
+                onClick={() =>
+                  setMix(
+                    isUsed
+                      ? mix.filter((item) => item.word !== i)
+                      : addLetters(mix, word, i),
+                  )
+                }
+              >
+                {word}
+              </button>
+            );
+          })}
+        </div>
+      )}
+      {hasTouchScreen && (
+        <button
+          type="button"
+          className="anagram-switch"
+          onClick={() => setIsTyping(!isTyping)}
+        >
+          {isTyping ? "Pick from the clue" : "Type letters"}
+        </button>
+      )}
       <div
         ref={table}
         className="anagram-table"
@@ -138,6 +183,9 @@ export default function AnagramHelper({ clue, mix, setMix }: Props) {
         aria-label="Letters"
         style={{ "--columns": columns } as CSSProperties}
       >
+        {mix.length === 0 && (
+          <p className="anagram-empty">Tap words or type letters to mix up.</p>
+        )}
         {mix.map(({ id, letter, kind }) => (
           <button
             key={id}
