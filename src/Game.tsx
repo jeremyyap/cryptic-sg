@@ -31,8 +31,6 @@ type Props = {
   preview?: boolean;
   // The clue is this tutorial's: it's explained, and its answer isn't saved.
   tutorial?: Tutorial;
-  // Goes to the latest clue. Tutorials need it.
-  onToday?: () => void;
 };
 
 const hintsText = (hints: Hints) => {
@@ -73,12 +71,7 @@ const isElsewhere = (target: EventTarget | null) =>
   (target instanceof HTMLElement &&
     target.closest("input, textarea, select") !== null);
 
-export default function Game({
-  clue,
-  preview = false,
-  tutorial,
-  onToday = () => {},
-}: Props) {
+export default function Game({ clue, preview = false, tutorial }: Props) {
   const isDaily = !preview && !tutorial;
   const solution = answerLetters(clue.answer);
   const [progress, setProgress] = useState(() => {
@@ -244,7 +237,7 @@ export default function Game({
 
   return (
     <>
-      {tutorial && <TutorialLinks onToday={onToday} />}
+      {tutorial && <TutorialLinks />}
       <ClueText
         clue={clue}
         show={solved ? { definition: true, indicators: true } : hints}
@@ -265,7 +258,7 @@ export default function Game({
             {tutorial ? "You got it!" : `Solved with ${hintsText(hints)}!`}
           </h2>
           <p className="explanation">{clue.explanation}</p>
-          {tutorial && <TutorialNext tutorial={tutorial} onToday={onToday} />}
+          {tutorial && <TutorialNext tutorial={tutorial} />}
           {isDaily && (
             <>
               <button type="button" className="main-button" onClick={share}>

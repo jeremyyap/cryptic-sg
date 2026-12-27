@@ -56,11 +56,8 @@ export default function Player() {
     setDate(date);
     // The clue's own page (lambda/page.mjs), so its address can be
     // shared too.
-    window.history.replaceState({}, "", date === "latest" ? "/" : `/${date}`);
-    window.scrollTo(0, 0);
+    window.history.replaceState({}, "", `/${date}`);
   };
-
-  const openLatest = () => open("latest");
 
   const clue = typeof state === "object" ? state.clue : null;
   // Until the clue arrives, today's tiles: a new day starts at 8am in
@@ -96,14 +93,9 @@ export default function Player() {
       </header>
       <main className="game">
         {tutorial ? (
-          <Game
-            key={hash}
-            clue={tutorial.clue}
-            tutorial={tutorial}
-            onToday={openLatest}
-          />
+          <Game key={hash} clue={tutorial.clue} tutorial={tutorial} />
         ) : (
-          isLearning && <HowToPlay onToday={openLatest} />
+          isLearning && <HowToPlay />
         )}
         {clue && !isLearning && (
           <>

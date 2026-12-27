@@ -1,5 +1,4 @@
 import classNames from "classnames";
-import TodayLink from "./TodayLink";
 import {
   HOW_TO_PLAY,
   TUTORIALS,
@@ -8,11 +7,11 @@ import {
 } from "./tutorials";
 
 // In place of a daily clue's date.
-export function TutorialLinks({ onToday }: { onToday: () => void }) {
+export function TutorialLinks() {
   return (
     <p className="quiet date">
       <a href={HOW_TO_PLAY}>All clue types</a>
-      <TodayLink onToday={onToday} />
+      <a href="#">Back to the puzzle</a>
     </p>
   );
 }
@@ -75,16 +74,16 @@ export function TutorialText({ tutorial, letters }: TextProps) {
   );
 }
 
-type NextProps = { tutorial: Tutorial; onToday: () => void };
-
 // Where to go once it's solved.
-export function TutorialNext({ tutorial, onToday }: NextProps) {
+export function TutorialNext({ tutorial }: { tutorial: Tutorial }) {
   const next = TUTORIALS[TUTORIALS.indexOf(tutorial) + 1];
   return next ? (
     <a className="main-button" href={tutorialLink(next)}>
       Next: {next.name.toLowerCase()}
     </a>
   ) : (
-    <TodayLink className="main-button" onToday={onToday} />
+    <a className="main-button" href="#">
+      Back to the puzzle
+    </a>
   );
 }
