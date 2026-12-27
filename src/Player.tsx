@@ -7,6 +7,8 @@ import Modal from "./Modal";
 import Archive from "./Archive";
 import Game from "./Game";
 import Help from "./Help";
+import { PRACTICE_CLUE } from "./practiceClue";
+import { isNewPlayer, savePractised } from "./progress";
 
 type State = { clue: Clue } | "loading" | "failed";
 
@@ -17,6 +19,21 @@ export default function Player() {
   );
   const [state, setState] = useState<State>("loading");
   const [dialog, setDialog] = useState<"help" | "archive" | null>(null);
+
+  const [isPractising, setIsPractising] = useState(false);
+  const [isNew, setIsNew] = useState(isNewPlayer);
+
+  const startPractice = () => {
+    setDialog(null);
+    setIsPractising(true);
+    window.scrollTo(0, 0);
+  };
+  const endPractice = () => {
+    savePractised();
+    setIsNew(false);
+    setIsPractising(false);
+    window.scrollTo(0, 0);
+  };
 
   useEffect(() => {
     // Cancelled if the date changes before it arrives.
@@ -47,6 +64,7 @@ export default function Player() {
 
   const open = (date: string) => {
     setDialog(null);
+    setIsPractising(false);
     setDate(date);
     // The clue's own page (lambda/page.mjs), so its address can be
     // shared too.
@@ -87,15 +105,22 @@ export default function Player() {
         </button>
       </header>
       <main className="game">
-        {clue && (
+        {isPractising && (
+          <Game clue={PRACTICE_CLUE} onPracticeDone={endPractice} />
+        )}
+        {clue && !isPractising && (
           <>
             <p className="quiet date">
               {format(parseISO(clue.date), "EEEE, d MMMM")}
             </p>
-            <Game key={clue.date} clue={clue} />
+            <Game
+              key={clue.date}
+              clue={clue}
+              onPractice={isNew ? startPractice : undefined}
+            />
           </>
         )}
-        {state === "failed" && (
+        {state === "failed" && !isPractising && (
           <p className="message">
             There&rsquo;s no clue here yet. New ones come out at 8am.
           </p>
@@ -103,7 +128,7 @@ export default function Player() {
       </main>
       {dialog === "help" && (
         <Modal onHide={() => setDialog(null)}>
-          <Help />
+          <Help onPractice={startPractice} />
         </Modal>
       )}
       {dialog === "archive" && (

@@ -1,5 +1,5 @@
 import { format, parseISO } from "date-fns";
-import { useEffect, useEffectEvent, useState } from "react";
+import { useEffect, useEffectEvent, useRef, useState } from "react";
 import Keyboard from "react-simple-keyboard";
 import "react-simple-keyboard/build/css/index.css";
 import {
@@ -13,6 +13,8 @@ import AnswerTiles from "./AnswerTiles";
 import ClueText from "./ClueText";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
+import { Coach, PracticeBar, PracticeDone } from "./Practice";
+import { nextHint } from "./practiceClue";
 import {
   hintCount,
   loadProgress,
@@ -25,6 +27,10 @@ type Props = {
   clue: Clue;
   // The editor's preview: nothing is saved or shared.
   preview?: boolean;
+  // The practice clue: coached, and not saved. Called when it's over.
+  onPracticeDone?: () => void;
+  // Offers the practice clue, for new players.
+  onPractice?: () => void;
 };
 
 const hintsText = (hints: Hints) => {
@@ -65,10 +71,17 @@ const isElsewhere = (target: EventTarget | null) =>
   (target instanceof HTMLElement &&
     target.closest("input, textarea, select") !== null);
 
-export default function Game({ clue, preview = false }: Props) {
+export default function Game({
+  clue,
+  preview = false,
+  onPracticeDone,
+  onPractice,
+}: Props) {
+  const isPractice = onPracticeDone !== undefined;
+  const isSaved = !preview && !isPractice;
   const solution = answerLetters(clue.answer);
   const [progress, setProgress] = useState(() =>
-    preview ? newProgress(clue.answer) : loadProgress(clue.date, clue.answer),
+    isSaved ? loadProgress(clue.date, clue.answer) : newProgress(clue.answer),
   );
   const { letters, hints, solved } = progress;
   const [selected, setSelected] = useState(() =>
@@ -80,12 +93,22 @@ export default function Game({ clue, preview = false }: Props) {
   const [notice, setNotice] = useState("");
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   const isFull = letters.every(Boolean);
+  const next = isPractice ? nextHint(hints) : null;
+  const notes = hintNotes(clue, hints);
 
   useEffect(() => {
-    if (!preview) {
+    if (isSaved) {
       saveProgress(clue.date, progress);
     }
-  }, [preview, clue.date, progress]);
+  }, [isSaved, clue.date, progress]);
+
+  // Each step of the practice clue is about the cups, so keep them in view.
+  const cups = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (isPractice) {
+      cups.current?.scrollIntoView({ block: "nearest" });
+    }
+  }, [isPractice, next]);
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
@@ -215,6 +238,9 @@ export default function Game({ clue, preview = false }: Props) {
 
   return (
     <>
+      {isPractice && (
+        <PracticeBar hints={hints} solved={solved} onSkip={onPracticeDone} />
+      )}
       <ClueText
         clue={clue}
         show={solved ? { definition: true, indicators: true } : hints}
@@ -231,9 +257,12 @@ export default function Game({ clue, preview = false }: Props) {
 
       {solved ? (
         <section className="solved" role="status">
-          <h2>Solved with {hintsText(hints)}!</h2>
+          <h2>
+            {isPractice ? "You got it!" : `Solved with ${hintsText(hints)}!`}
+          </h2>
           <p className="explanation">{clue.explanation}</p>
-          {!preview && (
+          {isPractice && <PracticeDone onDone={onPracticeDone} />}
+          {isSaved && (
             <>
               <button type="button" className="main-button" onClick={share}>
                 Share
@@ -245,32 +274,50 @@ export default function Game({ clue, preview = false }: Props) {
         </section>
       ) : (
         <>
-          <button
-            type="button"
-            className="main-button"
-            disabled={!isFull}
-            onClick={check}
-          >
-            Check
-          </button>
-          <p className="message" role="status">
-            {isPicking
-              ? "Pick a tile to reveal its letter."
-              : isWrong
-                ? "Not quite. Try again."
-                : hintNotes(clue, hints)}
-          </p>
-          <div className="hints" role="group" aria-label="Hints">
+          {(!isPractice || isFull) && (
+            <button
+              type="button"
+              className="main-button"
+              disabled={!isFull}
+              onClick={check}
+            >
+              Check
+            </button>
+          )}
+          <div className="message" role="status">
+            {isPicking ? (
+              "Pick a tile to reveal its letter."
+            ) : isWrong ? (
+              "Not quite. Try again."
+            ) : isPractice && isFull ? null : isPractice ? (
+              <Coach hints={hints} letters={letters} />
+            ) : notes ? (
+              notes
+            ) : (
+              onPractice && (
+                <button
+                  type="button"
+                  className="text-button"
+                  onClick={onPractice}
+                >
+                  New to cryptics? Try a practice clue
+                </button>
+              )
+            )}
+          </div>
+          <div ref={cups} className="hints" role="group" aria-label="Hints">
             <HintCup
               label="Definition"
               colour="yellow"
               used={hints.definition}
+              isNext={next === "definition"}
               onClick={() => revealHint({ definition: true })}
             />
             <HintCup
               label="Indicators"
               colour="blue"
               used={hints.indicators}
+              isNext={next === "indicators"}
               onClick={() => revealHint({ indicators: true })}
             />
             <HintCup
@@ -281,7 +328,7 @@ export default function Game({ clue, preview = false }: Props) {
               onClick={() => setIsPicking(!isPicking)}
             />
           </div>
-          {hasTouchScreen && !preview && (
+          {hasTouchScreen && !preview && next === null && (
             <Keyboard
               layout={{
                 default: [

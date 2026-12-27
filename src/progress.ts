@@ -46,6 +46,32 @@ export function saveProgress(date: string, progress: Progress): void {
   }
 }
 
+const PRACTISED_KEY = "cryptic:practised";
+
+export function savePractised(): void {
+  try {
+    localStorage.setItem(PRACTISED_KEY, "true");
+  } catch {
+    // The practice clue is offered again next time.
+  }
+}
+
+// Whether the player has neither tried the practice clue nor solved a clue.
+export function isNewPlayer(): boolean {
+  try {
+    return (
+      localStorage.getItem(PRACTISED_KEY) === null &&
+      !Object.keys(localStorage).some(
+        (key) =>
+          key.startsWith(storageKey("")) &&
+          read(key.slice(storageKey("").length))?.solved,
+      )
+    );
+  } catch {
+    return true;
+  }
+}
+
 export function clueStatus(date: string): "solved" | "started" | null {
   const saved = read(date);
   if (!saved) {

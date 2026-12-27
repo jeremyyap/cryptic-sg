@@ -1,4 +1,6 @@
-export default function Help() {
+import Wordplay from "./Wordplay";
+
+export default function Help({ onPractice }: { onPractice: () => void }) {
   return (
     <div className="help">
       <h2>How to play</h2>
@@ -24,7 +26,10 @@ export default function Help() {
         The number in brackets is the length of the answer. Ignore what the
         sentence seems to say, and look for where it splits in two.
       </p>
-      <p>Stuck? You have three hints:</p>
+      <button type="button" className="main-button" onClick={onPractice}>
+        Try a practice clue
+      </button>
+      <h3>Hints</h3>
       <ul>
         <li>
           <strong>Definition</strong> marks the words that define the answer.
@@ -38,6 +43,8 @@ export default function Help() {
           <strong>One letter</strong> reveals a letter that you pick.
         </li>
       </ul>
+      <h3>Kinds of wordplay</h3>
+      <Wordplay />
     </div>
   );
 }
