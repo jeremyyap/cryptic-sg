@@ -1,4 +1,5 @@
-// The player's progress on each clue, kept in the browser by date.
+// The player's progress, kept in the browser. For players who log in,
+// src/sync.ts keeps it in step with their account.
 import { answerLetters } from "../lambda/clue.mjs";
 
 export type Hints = {
@@ -9,7 +10,101 @@ export type Hints = {
 };
 export type Progress = { letters: string[]; hints: Hints; solved: boolean };
 
-const storageKey = (date: string) => `cryptic:progress:${date}`;
+// What's saved is a set of items: a clue's date has the progress on that clue,
+// and "tutorials" has the IDs of the tutorials that the player has solved.
+export const TUTORIALS_ITEM = "tutorials";
+const PROGRESS_PREFIX = "cryptic:progress:";
+const TUTORIALS_KEY = "cryptic:tutorials";
+// The items that have changed since they were last sent to an account.
+const UNSENT_KEY = "cryptic:unsent";
+
+const itemKey = (item: string) =>
+  item === TUTORIALS_ITEM ? TUTORIALS_KEY : PROGRESS_PREFIX + item;
+
+// Told when an item changes, and whether the player did it or it came from
+// their account.
+type Listener = (item: string, by: "player" | "account") => void;
+const listeners = new Set<Listener>();
+
+export function onProgressChange(listener: Listener): () => void {
+  listeners.add(listener);
+  return () => listeners.delete(listener);
+}
+
+// How many times an item has changed because of the player's account.
+const accountChanges = new Map<string, number>();
+export const countAccountChanges = (item: string) =>
+  accountChanges.get(item) ?? 0;
+
+export function readItem(item: string): string | null {
+  try {
+    return localStorage.getItem(itemKey(item));
+  } catch {
+    return null;
+  }
+}
+
+function readJson<T>(key: string, fallback: T): T {
+  try {
+    return JSON.parse(localStorage.getItem(key) ?? "null") ?? fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+export const unsentItems = () => readJson<string[]>(UNSENT_KEY, []);
+
+export function markSent(item: string): void {
+  const unsent = unsentItems().filter((other) => other !== item);
+  localStorage.setItem(UNSENT_KEY, JSON.stringify(unsent));
+}
+
+function markUnsent(items: string[]): void {
+  const unsent = new Set([...unsentItems(), ...items]);
+  localStorage.setItem(UNSENT_KEY, JSON.stringify([...unsent]));
+}
+
+export function writeItem(
+  item: string,
+  text: string,
+  by: "player" | "account",
+): void {
+  if (readItem(item) === text) {
+    return;
+  }
+  try {
+    localStorage.setItem(itemKey(item), text);
+    if (by === "player") {
+      markUnsent([item]);
+    }
+  } catch {
+    // Storage full or disabled: the clue can still be played.
+    return;
+  }
+  if (by === "account") {
+    accountChanges.set(item, countAccountChanges(item) + 1);
+  }
+  listeners.forEach((listener) => listener(item, by));
+}
+
+const savedDates = () =>
+  Object.keys(localStorage)
+    .filter((key) => key.startsWith(PROGRESS_PREFIX))
+    .map((key) => key.slice(PROGRESS_PREFIX.length));
+
+// For progress from before the player's first login, or before there were
+// accounts.
+export const markAllUnsent = () =>
+  markUnsent([
+    ...savedDates(),
+    ...(readItem(TUTORIALS_ITEM) === null ? [] : [TUTORIALS_ITEM]),
+  ]);
+
+export function clearProgress(): void {
+  savedDates().forEach((date) => localStorage.removeItem(itemKey(date)));
+  localStorage.removeItem(TUTORIALS_KEY);
+  localStorage.removeItem(UNSENT_KEY);
+}
 
 export const newProgress = (answer: string): Progress => ({
   letters: new Array(answerLetters(answer).length).fill(""),
@@ -20,13 +115,10 @@ export const newProgress = (answer: string): Progress => ({
 export const hintCount = ({ definition, indicators, letters }: Hints) =>
   Number(definition) + Number(indicators) + letters.length;
 
-function read(date: string): Progress | null {
-  try {
-    return JSON.parse(localStorage.getItem(storageKey(date)) ?? "null");
-  } catch {
-    return null;
-  }
-}
+const isStarted = ({ letters, hints }: Progress) =>
+  letters.some(Boolean) || hintCount(hints) > 0;
+
+const read = (date: string) => readJson<Progress | null>(itemKey(date), null);
 
 export function loadProgress(date: string, answer: string): Progress {
   const blank = newProgress(answer);
@@ -39,31 +131,15 @@ export function loadProgress(date: string, answer: string): Progress {
 }
 
 export function saveProgress(date: string, progress: Progress): void {
-  try {
-    localStorage.setItem(storageKey(date), JSON.stringify(progress));
-  } catch {
-    // Storage full or disabled: the clue can still be played.
-  }
+  writeItem(date, JSON.stringify(progress), "player");
 }
-
-const TUTORIALS_KEY = "cryptic:tutorials";
 
 // The IDs of the tutorials that the player has solved.
-export function doneTutorials(): string[] {
-  try {
-    return JSON.parse(localStorage.getItem(TUTORIALS_KEY) ?? "[]");
-  } catch {
-    return [];
-  }
-}
+export const doneTutorials = () => readJson<string[]>(TUTORIALS_KEY, []);
 
 export function saveTutorialDone(id: string): void {
-  try {
-    const done = new Set([...doneTutorials(), id]);
-    localStorage.setItem(TUTORIALS_KEY, JSON.stringify([...done]));
-  } catch {
-    // Storage full or disabled: it won't be ticked.
-  }
+  const done = new Set([...doneTutorials(), id]);
+  writeItem(TUTORIALS_ITEM, JSON.stringify([...done]), "player");
 }
 
 // Whether the player hasn't solved anything yet, not even a tutorial.
@@ -72,10 +148,7 @@ export function isNewPlayer(): boolean {
     return false;
   }
   try {
-    const prefix = storageKey("");
-    return !Object.keys(localStorage).some(
-      (key) => key.startsWith(prefix) && read(key.slice(prefix.length))?.solved,
-    );
+    return !savedDates().some((date) => read(date)?.solved);
   } catch {
     return true;
   }
@@ -86,6 +159,5 @@ export function clueStatus(date: string): "solved" | "started" | null {
   if (!saved) {
     return null;
   }
-  const started = saved.letters.some(Boolean) || hintCount(saved.hints) > 0;
-  return saved.solved ? "solved" : started ? "started" : null;
+  return saved.solved ? "solved" : isStarted(saved) ? "started" : null;
 }

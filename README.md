@@ -3,7 +3,8 @@
 A cryptic clue a day with a local twist, at https://cryptic.jeremyy.dev, with
 three hints: the definition, the indicators, and letters that the player picks,
 one at a time. In a double or triple definition, the indicators hint marks the
-other definitions. Progress is kept in the browser.
+other definitions. Progress is kept in the browser and,
+for players who log in, in their account.
 
 Clues aren't part of this repo.
 
@@ -48,6 +49,11 @@ which other projects use too.
   they liked it, and add a comment, without logging in. It goes to a DynamoDB
   table through `/api/feedback/`, and shows under each published clue in the
   editor. In development nothing is sent.
+- **Saved progress:** playing needs no login. Players who log in get their
+  progress on every device, through `/api/saves` and a DynamoDB table. The
+  browser always keeps its own copy, and `src/sync.ts` sends what has changed:
+  at the first login, that's everything played so far. Logging out clears the
+  browser's copy, for shared computers.
 - **Shared links:** each clue has its own page, `/YYYY-MM-DD`, so that chat apps
   can show the clue on that day's tiles. A Lambda adds the preview tags to
   `index.html` and draws the picture, `/YYYY-MM-DD.png`.

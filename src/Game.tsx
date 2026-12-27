@@ -7,6 +7,7 @@ import {
   type Clue,
 } from "../lambda/clue.mjs";
 import useMediaQuery from "./useMediaQuery";
+import { LoginLink } from "./Account";
 import AnagramHelper from "./AnagramHelper";
 import type { MixLetter } from "./anagram";
 import AnswerTiles from "./AnswerTiles";
@@ -90,6 +91,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
         }
       : blank;
   });
+  const [loaded] = useState(progress);
   const { letters, hints, solved } = progress;
   const [selected, setSelected] = useState(() =>
     Math.max(letters.indexOf(""), 0),
@@ -108,10 +110,12 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   const notes = hintNotes(clue, hints);
 
   useEffect(() => {
-    if (isDaily) {
+    // Only the player's changes. Saving what was just loaded could undo
+    // progress that arrives from their account at the same moment.
+    if (isDaily && progress !== loaded) {
       saveProgress(clue.date, progress);
     }
-  }, [isDaily, clue.date, progress]);
+  }, [isDaily, clue.date, progress, loaded]);
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
@@ -300,6 +304,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
                 Share
               </button>
               <p className="quiet">{notice || "New clues come out at 8am."}</p>
+              <LoginLink />
               <Feedback date={clue.date} solve={{ hints: hintCount(hints) }} />
             </>
           )}
