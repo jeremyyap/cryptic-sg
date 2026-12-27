@@ -56,7 +56,8 @@ export default function Player() {
     setDate(date);
     // The clue's own page (lambda/page.mjs), so its address can be
     // shared too.
-    window.history.replaceState({}, "", `/${date}`);
+    window.history.replaceState({}, "", date === "latest" ? "/" : `/${date}`);
+    window.scrollTo(0, 0);
   };
 
   const clue = typeof state === "object" ? state.clue : null;
@@ -93,7 +94,12 @@ export default function Player() {
       </header>
       <main className="game">
         {tutorial ? (
-          <Game key={hash} clue={tutorial.clue} tutorial={tutorial} />
+          <Game
+            key={hash}
+            clue={tutorial.clue}
+            tutorial={tutorial}
+            onToday={() => open("latest")}
+          />
         ) : (
           isLearning && <HowToPlay />
         )}

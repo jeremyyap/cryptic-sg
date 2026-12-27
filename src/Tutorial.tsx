@@ -74,16 +74,18 @@ export function TutorialText({ tutorial, letters }: TextProps) {
   );
 }
 
+type NextProps = { tutorial: Tutorial; onToday?: () => void };
+
 // Where to go once it's solved.
-export function TutorialNext({ tutorial }: { tutorial: Tutorial }) {
+export function TutorialNext({ tutorial, onToday }: NextProps) {
   const next = TUTORIALS[TUTORIALS.indexOf(tutorial) + 1];
   return next ? (
     <a className="main-button" href={tutorialLink(next)}>
       Next: {next.name.toLowerCase()}
     </a>
   ) : (
-    <a className="main-button" href="#">
-      Back to the clue
-    </a>
+    <button type="button" className="main-button" onClick={onToday}>
+      Back to today&rsquo;s puzzle
+    </button>
   );
 }
