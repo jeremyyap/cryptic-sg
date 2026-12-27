@@ -522,6 +522,27 @@ a {
     }
   }
 }
+.feedback-scale {
+  display: grid;
+  align-items: stretch;
+  justify-content: stretch;
+  text-align: left;
+
+  .feedback-choices {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+  }
+  button {
+    padding: 0;
+  }
+}
+.feedback-ends {
+  display: flex;
+  justify-content: space-between;
+  padding: 0 8px;
+  color: var(--muted);
+  font-size: 14px;
+}
 .feedback-comment {
   display: flex;
   gap: 8px;
