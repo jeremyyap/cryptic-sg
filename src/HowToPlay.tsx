@@ -1,14 +1,15 @@
 import { IconCheck, IconChevronRight } from "@tabler/icons-react";
 import { doneTutorials } from "./progress";
+import TodayLink from "./TodayLink";
 import { TUTORIALS, tutorialLink } from "./tutorials";
 
 // The rules, and a tutorial for each type of clue.
-export default function HowToPlay() {
+export default function HowToPlay({ onToday }: { onToday: () => void }) {
   const done = doneTutorials();
   return (
     <div className="how-to-play">
       <p className="quiet date">
-        <a href="#">Back to the clue</a>
+        <TodayLink onToday={onToday} />
       </p>
       <h2>How to play</h2>
       <p>

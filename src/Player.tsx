@@ -60,6 +60,8 @@ export default function Player() {
     window.scrollTo(0, 0);
   };
 
+  const openLatest = () => open("latest");
+
   const clue = typeof state === "object" ? state.clue : null;
   // Until the clue arrives, today's tiles: a new day starts at 8am in
   // Singapore, which is midnight UTC.
@@ -98,10 +100,10 @@ export default function Player() {
             key={hash}
             clue={tutorial.clue}
             tutorial={tutorial}
-            onToday={() => open("latest")}
+            onToday={openLatest}
           />
         ) : (
-          isLearning && <HowToPlay />
+          isLearning && <HowToPlay onToday={openLatest} />
         )}
         {clue && !isLearning && (
           <>

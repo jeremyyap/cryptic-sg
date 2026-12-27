@@ -31,7 +31,7 @@ type Props = {
   preview?: boolean;
   // The clue is this tutorial's: it's explained, and its answer isn't saved.
   tutorial?: Tutorial;
-  // Goes to the latest clue, after the last tutorial.
+  // Goes to the latest clue. Tutorials need it.
   onToday?: () => void;
 };
 
@@ -77,7 +77,7 @@ export default function Game({
   clue,
   preview = false,
   tutorial,
-  onToday,
+  onToday = () => {},
 }: Props) {
   const isDaily = !preview && !tutorial;
   const solution = answerLetters(clue.answer);
@@ -244,7 +244,7 @@ export default function Game({
 
   return (
     <>
-      {tutorial && <TutorialLinks />}
+      {tutorial && <TutorialLinks onToday={onToday} />}
       <ClueText
         clue={clue}
         show={solved ? { definition: true, indicators: true } : hints}
