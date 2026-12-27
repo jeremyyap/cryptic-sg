@@ -1,6 +1,11 @@
 import { useAuth0 } from "@auth0/auth0-react";
 import { IconCalendarEvent, IconQuestionMark } from "@tabler/icons-react";
-import { useEffect, useState, type CSSProperties } from "react";
+import {
+  useEffect,
+  useState,
+  useSyncExternalStore,
+  type CSSProperties,
+} from "react";
 import type { Clue } from "../lambda/clue.mjs";
 import { buttonColour, signColour, tilePath } from "../lambda/tiles.mjs";
 import Modal from "./Modal";
@@ -8,6 +13,7 @@ import Archive from "./Archive";
 import Account from "./Account";
 import Game from "./Game";
 import HowToPlay from "./HowToPlay";
+import { countAccountChanges, onProgressChange } from "./progress";
 import { HOW_TO_PLAY, TUTORIALS, tutorialLink } from "./tutorials";
 import useHash from "./useHash";
 import useSync from "./useSync";
@@ -86,6 +92,11 @@ function PlayerPage() {
 
   const clue = typeof state === "object" ? state.clue : null;
 
+  // Changes when the player's account has newer progress on this clue.
+  const accountChanges = useSyncExternalStore(onProgressChange, () =>
+    countAccountChanges(clue?.date ?? ""),
+  );
+
   const open = (date: string) => {
     setIsArchiveOpen(false);
     setHash("");
@@ -142,7 +153,9 @@ function PlayerPage() {
         ) : (
           isLearning && <HowToPlay />
         )}
-        {clue && !isLearning && <Game key={clue.date} clue={clue} />}
+        {clue && !isLearning && (
+          <Game key={`${clue.date} ${accountChanges}`} clue={clue} />
+        )}
         {state === "none" && !isLearning && (
           <div className="coming-soon">
             <h2>New clues start on 1 January at 8am</h2>

@@ -31,6 +31,11 @@ export function onProgressChange(listener: Listener): () => void {
   return () => listeners.delete(listener);
 }
 
+// How many times an item has changed because of the player's account.
+const accountChanges = new Map<string, number>();
+export const countAccountChanges = (item: string) =>
+  accountChanges.get(item) ?? 0;
+
 export function readItem(item: string): string | null {
   try {
     return localStorage.getItem(itemKey(item));
@@ -75,6 +80,9 @@ export function writeItem(
   } catch {
     // Storage full or disabled: the clue can still be played.
     return;
+  }
+  if (by === "account") {
+    accountChanges.set(item, countAccountChanges(item) + 1);
   }
   listeners.forEach((listener) => listener(item, by));
 }
@@ -123,10 +131,7 @@ export function loadProgress(date: string, answer: string): Progress {
 }
 
 export function saveProgress(date: string, progress: Progress): void {
-  // Only looking at a clue isn't progress.
-  if (isStarted(progress) || readItem(date) !== null) {
-    writeItem(date, JSON.stringify(progress), "player");
-  }
+  writeItem(date, JSON.stringify(progress), "player");
 }
 
 // The IDs of the tutorials that the player has solved.

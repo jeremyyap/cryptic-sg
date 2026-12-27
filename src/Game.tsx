@@ -23,7 +23,6 @@ import {
   isNewPlayer,
   loadProgress,
   newProgress,
-  onProgressChange,
   saveProgress,
   saveTutorialDone,
   type Hints,
@@ -92,6 +91,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
         }
       : blank;
   });
+  const [loaded] = useState(progress);
   const { letters, hints, solved } = progress;
   const [selected, setSelected] = useState(() =>
     Math.max(letters.indexOf(""), 0),
@@ -110,22 +110,12 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   const notes = hintNotes(clue, hints);
 
   useEffect(() => {
-    if (isDaily) {
+    // Only the player's changes. Saving what was just loaded could undo
+    // progress that arrives from their account at the same moment.
+    if (isDaily && progress !== loaded) {
       saveProgress(clue.date, progress);
     }
-  }, [isDaily, clue.date, progress]);
-
-  // The player got further on another device.
-  useEffect(() => {
-    if (!isDaily) {
-      return;
-    }
-    return onProgressChange((item, by) => {
-      if (item === clue.date && by === "account") {
-        setProgress(loadProgress(clue.date, clue.answer));
-      }
-    });
-  }, [isDaily, clue.date, clue.answer]);
+  }, [isDaily, clue.date, progress, loaded]);
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
