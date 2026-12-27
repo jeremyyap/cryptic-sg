@@ -11,7 +11,13 @@ export default function useHash(): [string, (hash: string) => void] {
       window.scrollTo(0, 0);
     };
     window.addEventListener("hashchange", listener);
-    return () => window.removeEventListener("hashchange", listener);
+    // Going back to another clue's address doesn't count as a hash change.
+    const onPopState = () => setHash(window.location.hash);
+    window.addEventListener("popstate", onPopState);
+    return () => {
+      window.removeEventListener("hashchange", listener);
+      window.removeEventListener("popstate", onPopState);
+    };
   }, []);
 
   return [hash, setHash];
