@@ -38,14 +38,14 @@ export const TUTORIALS: Tutorial[] = [
     name: "Anagram",
     summary: "Mix up the letters.",
     indicators: "rojak, blur, terribly",
-    text: "This is an *anagram*. {Reason} is the definition: what the answer means. <Rojak> is the indicator: it tells you to mix up these letters.",
+    text: "This is an *anagram*. {A reason} is the definition: what the answer means. <Rojak> is the indicator: it tells you to mix up these letters.",
     letters: "SAUCE",
     clue: clue(
-      "Reason for rojak sauce",
+      "Rojak sauce for a reason",
       "CAUSE",
-      [[0]],
-      [2],
-      "SAUCE, all mixed up like rojak, makes CAUSE: another word for “reason”.",
+      [[3, 4]],
+      [0],
+      "SAUCE, all mixed up like rojak, makes CAUSE: a reason.",
     ),
   },
   {
@@ -139,7 +139,7 @@ export const TUTORIALS: Tutorial[] = [
     indicators: "odd bits of, evenly",
     text: "Here, *you take every other letter*. {Filthy place} is the definition. <Odd bits of> is the indicator: take letters 1, 3 and 5 of “satay”.",
     clue: clue(
-      "Filthy place for odd bits of satay",
+      "Filthy place has odd bits of satay",
       "STY",
       [[0, 1]],
       [3, 4, 5],
