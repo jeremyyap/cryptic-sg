@@ -31,7 +31,6 @@ export default function Archive({ current, onSelect }: Props) {
 
   return (
     <>
-      <h2>Past clues</h2>
       {failed && <p>They can&rsquo;t be loaded. Try again later.</p>}
       {dates?.length === 0 && <p>There are none yet.</p>}
       <ul className="archive">

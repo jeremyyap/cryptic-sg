@@ -1,13 +1,16 @@
+import { useAuth0 } from "@auth0/auth0-react";
 import { IconCalendarEvent, IconQuestionMark } from "@tabler/icons-react";
 import { useEffect, useState, type CSSProperties } from "react";
 import type { Clue } from "../lambda/clue.mjs";
 import { buttonColour, signColour, tilePath } from "../lambda/tiles.mjs";
 import Modal from "./Modal";
 import Archive from "./Archive";
+import Account from "./Account";
 import Game from "./Game";
 import HowToPlay from "./HowToPlay";
 import { HOW_TO_PLAY, TUTORIALS, tutorialLink } from "./tutorials";
 import useHash from "./useHash";
+import useSync from "./useSync";
 
 type State = { clue: Clue } | "loading" | "none" | "failed";
 
@@ -15,7 +18,20 @@ type State = { clue: Clue } | "loading" | "none" | "failed";
 const dateInAddress = () =>
   /^\/(\d{4}-\d{2}-\d{2})$/.exec(window.location.pathname)?.[1] ?? "latest";
 
+// Auth0 sends players back to the home page with these in the address.
+const isLoginReturn = () => {
+  const params = new URLSearchParams(window.location.search);
+  return params.has("state") && (params.has("code") || params.has("error"));
+};
+
 export default function Player() {
+  const { isLoading } = useAuth0();
+  // After a login, wait for the address of the clue that the player was on.
+  return isLoading && isLoginReturn() ? null : <PlayerPage />;
+}
+
+function PlayerPage() {
+  const sync = useSync();
   const [date, setDate] = useState(dateInAddress);
   const [state, setState] = useState<State>("loading");
   // The address had a date without a clue, so the latest one is showing.
@@ -145,6 +161,8 @@ export default function Player() {
       </main>
       {isArchiveOpen && (
         <Modal onHide={() => setIsArchiveOpen(false)}>
+          <h2>Past clues</h2>
+          <Account {...sync} />
           <Archive current={clue?.date} onSelect={open} />
         </Modal>
       )}

@@ -1,8 +1,9 @@
-// The four Lambda entry points, wired to S3, DynamoDB, Auth0 and Telegram:
+// The five Lambda entry points, wired to S3, DynamoDB, Auth0 and Telegram:
 //   index.handler  the editor API (app.mjs)
 //   index.publish  the daily publisher (publish.mjs)
 //   index.page     each clue's page and picture, for shared links (page.mjs)
 //   index.feedback  saves players' feedback, for anyone
+//   index.saves    logged-in players' progress (saves.mjs)
 
 import { createVerifier, list } from "@jeremyyap/shared/lambda/auth";
 import { createFeedbackHandler } from "@jeremyyap/shared/lambda/feedback";
@@ -12,6 +13,8 @@ import { S3Client } from "@aws-sdk/client-s3";
 import { createHandler } from "./app.mjs";
 import { createPageHandler } from "./page.mjs";
 import { createPublisher } from "./publish.mjs";
+import { createSavesHandler } from "./saves.mjs";
+import { createSavesStore } from "./savesStore.mjs";
 import { createS3Store } from "./store.mjs";
 
 const {
@@ -20,6 +23,7 @@ const {
   SITE_URL,
   FEEDBACK_TABLE,
   FEEDBACK_LIMIT_KEY,
+  SAVES_TABLE,
   AUDIENCE,
   TOKEN_ISSUER,
   JWKS_URI,
@@ -33,12 +37,10 @@ const store = createS3Store(new S3Client({}), {
   site: SITE_BUCKET,
 });
 
-const feedbackStore = createFeedbackStore(
-  new DynamoDBClient({}),
-  FEEDBACK_TABLE,
-);
+const db = new DynamoDBClient({});
+const feedbackStore = createFeedbackStore(db, FEEDBACK_TABLE);
 
-// Only the API has these settings; the other functions run without them.
+// Only the functions that need a login have these settings.
 const verify =
   JWKS_URI &&
   createVerifier({
@@ -77,6 +79,10 @@ export const handler = createHandler({
   admins: list(ADMINS),
 });
 export const publish = createPublisher({ store, announce });
+export const saves = createSavesHandler({
+  store: createSavesStore(db, SAVES_TABLE),
+  verify,
+});
 export const page = createPageHandler({ store, siteUrl: SITE_URL });
 
 // Only the feedback function has the key.

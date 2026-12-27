@@ -7,6 +7,7 @@ import {
   type Clue,
 } from "../lambda/clue.mjs";
 import useMediaQuery from "./useMediaQuery";
+import { LoginLink } from "./Account";
 import AnagramHelper from "./AnagramHelper";
 import type { MixLetter } from "./anagram";
 import AnswerTiles from "./AnswerTiles";
@@ -22,6 +23,7 @@ import {
   isNewPlayer,
   loadProgress,
   newProgress,
+  onProgressChange,
   saveProgress,
   saveTutorialDone,
   type Hints,
@@ -112,6 +114,18 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
       saveProgress(clue.date, progress);
     }
   }, [isDaily, clue.date, progress]);
+
+  // The player got further on another device.
+  useEffect(() => {
+    if (!isDaily) {
+      return;
+    }
+    return onProgressChange((item, by) => {
+      if (item === clue.date && by === "account") {
+        setProgress(loadProgress(clue.date, clue.answer));
+      }
+    });
+  }, [isDaily, clue.date, clue.answer]);
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
@@ -300,6 +314,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
                 Share
               </button>
               <p className="quiet">{notice || "New clues come out at 8am."}</p>
+              <LoginLink />
               <Feedback date={clue.date} solve={{ hints: hintCount(hints) }} />
             </>
           )}
