@@ -232,11 +232,11 @@ button {
     background: none;
     color: inherit;
   }
+  /* No box-decoration-break here: Safari doesn't balance lines that have it, so
+     words would jump when the mark appears. */
   .definition {
     background: linear-gradient(var(--mark), var(--mark)) 0 88% / 100% 36%
       no-repeat;
-    box-decoration-break: clone;
-    -webkit-box-decoration-break: clone;
   }
   .indicator {
     color: var(--blue-text);

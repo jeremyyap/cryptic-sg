@@ -1,4 +1,3 @@
-import type { ReactNode } from "react";
 import { clueWords, enumeration, type Clue } from "../lambda/clue.mjs";
 import type { Hints } from "./progress";
 
@@ -25,17 +24,16 @@ function runsOf<T>(positions: number[], label: (i: number) => T) {
 // The clue, with the words that a hint has revealed marked. Indicators are
 // marked inside definitions, so an &lit clue has one highlight all the way
 // across, while definitions side by side get one each.
-//
-// The words are split up the same way before and after a hint, and only the
-// marks change. Splitting them differently can change the text's width slightly
-// in some browsers, enough to move a word to another line.
 export default function ClueText({ clue, show }: Props) {
   const words = clueWords(clue.clue);
 
-  // Which definition a word is in, or -1.
-  const definitionAt = (i: number) =>
-    clue.definitions.findIndex((marks) => marks.includes(i));
-  const isIndicator = (i: number) => clue.indicators.includes(i);
+  // Which definition a word is in, if it's shown, or -1.
+  const definitionAt = (i: number) => {
+    const at = clue.definitions.findIndex((marks) => marks.includes(i));
+    return (at === 0 ? show.definition : show.indicators) ? at : -1;
+  };
+  const isIndicator = (i: number) =>
+    show.indicators && clue.indicators.includes(i);
 
   const textOf = (positions: number[]) =>
     runsOf(positions, isIndicator).map((run, r) => {
@@ -43,9 +41,7 @@ export default function ClueText({ clue, show }: Props) {
       return (
         <span key={run.positions[0]}>
           {r > 0 && " "}
-          <Mark kind="indicator" isShown={run.label && show.indicators}>
-            {text}
-          </Mark>
+          {run.label ? <mark className="indicator">{text}</mark> : text}
         </span>
       );
     });
@@ -54,28 +50,14 @@ export default function ClueText({ clue, show }: Props) {
     <p className="clue">
       {runsOf([...words.keys()], definitionAt).map((run) => (
         <span key={run.positions[0]}>
-          <Mark
-            kind="definition"
-            isShown={
-              run.label === 0
-                ? show.definition
-                : run.label > 0 && show.indicators
-            }
-          >
-            {textOf(run.positions)}
-          </Mark>{" "}
+          {run.label >= 0 ? (
+            <mark className="definition">{textOf(run.positions)}</mark>
+          ) : (
+            textOf(run.positions)
+          )}{" "}
         </span>
       ))}
       <span className="enumeration">({enumeration(clue.answer)})</span>
     </p>
   );
 }
-
-type MarkProps = {
-  kind: "definition" | "indicator";
-  isShown: boolean;
-  children: ReactNode;
-};
-
-const Mark = ({ kind, isShown, children }: MarkProps) =>
-  isShown ? <mark className={kind}>{children}</mark> : <span>{children}</span>;
