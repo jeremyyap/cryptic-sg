@@ -59,6 +59,10 @@ export default function HowToPlay() {
           use it again for another.
         </li>
       </ul>
+      <p>
+        <strong>Mix letters</strong> shuffles the letters of any words in the
+        clue, for solving anagrams. It doesn&rsquo;t count as a hint.
+      </p>
     </div>
   );
 }

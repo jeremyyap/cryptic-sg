@@ -9,10 +9,14 @@ import {
   type Clue,
 } from "../lambda/clue.mjs";
 import useMediaQuery from "./useMediaQuery";
+import AnagramHelper from "./AnagramHelper";
+import type { MixLetter } from "./anagram";
 import AnswerTiles from "./AnswerTiles";
 import ClueText from "./ClueText";
+import Condiment from "./Condiment";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
+import Modal from "./Modal";
 import { TutorialLinks, TutorialNext, TutorialText } from "./Tutorial";
 import { HOW_TO_PLAY, type Tutorial } from "./tutorials";
 import {
@@ -94,6 +98,9 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   // Waiting for the player to pick which letter to reveal.
   const [isPicking, setIsPicking] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
+  const [isMixing, setIsMixing] = useState(false);
+  // Kept here so that closing the anagram helper doesn't clear it.
+  const [mix, setMix] = useState<MixLetter[]>([]);
   const [notice, setNotice] = useState("");
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   const isFull = letters.every(Boolean);
@@ -286,14 +293,32 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
       ) : (
         <>
           {(!tutorial || isFull) && (
-            <button
-              type="button"
-              className="main-button"
-              disabled={!isFull}
-              onClick={check}
-            >
-              Check
-            </button>
+            <div className="actions">
+              <button
+                type="button"
+                className="main-button"
+                disabled={!isFull}
+                onClick={check}
+              >
+                Check
+              </button>
+              {!tutorial && (
+                <button
+                  type="button"
+                  className="mix-button"
+                  onClick={() => setIsMixing(true)}
+                >
+                  <Condiment letter="" kind="sauce" />
+                  <Condiment letter="" kind="pepper" />
+                  Mix letters
+                </button>
+              )}
+            </div>
+          )}
+          {isMixing && (
+            <Modal onHide={() => setIsMixing(false)}>
+              <AnagramHelper clue={clue} mix={mix} setMix={setMix} />
+            </Modal>
           )}
           <div className="message" role="status">
             {isPicking

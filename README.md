@@ -39,6 +39,8 @@ which other projects use too.
   Claude can also read and write that bucket (`terraform/claude_queue.tf`).
 - **How to play:** `#how-to-play` lists a tutorial for each type of clue. Their
   clues are in `src/tutorials.ts`, and are never daily clues.
+- **Anagram helper:** "Mix letters" puts the letters of the clue's words on soy
+  sauce bottles and pepper shakers, to shuffle. It isn't a hint.
 - **Publishing:** a Lambda runs at 8am Singapore time. It publishes every queued
   clue that's due, so it catches up on a day it missed. On a day with no clue,
   the last one stays up.

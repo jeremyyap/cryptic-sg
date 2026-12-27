@@ -345,6 +345,139 @@ a {
   }
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.mix-button {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  min-height: 46px;
+  padding: 0 16px 0 12px;
+  border-radius: 30px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--shade);
+  font-weight: 700;
+
+  svg {
+    width: 17px;
+  }
+  svg + svg {
+    margin-right: 5px;
+  }
+}
+
+/* A letter on a sauce bottle or a pepper shaker. */
+.sauce,
+.pepper {
+  display: block;
+
+  .label {
+    fill: #fbfaf6;
+  }
+  .holes {
+    fill: #fbfaf6;
+  }
+  text {
+    fill: #111111;
+    font: 400 25px var(--display);
+  }
+}
+.sauce {
+  .body {
+    fill: #3a1d12;
+  }
+  .cap {
+    fill: var(--red);
+  }
+}
+.pepper {
+  .body {
+    fill: #fbfaf6;
+    /* Shows it up on the button, which is the same white. */
+    stroke: #b3ac9e;
+    stroke-width: 1.5px;
+  }
+  .cap {
+    fill: var(--blue);
+  }
+}
+
+/* The anagram helper. */
+.anagram {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+
+  h2 {
+    margin: 0;
+  }
+}
+.anagram-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--canvas);
+    font: 400 19px var(--display);
+
+    &.joined {
+      margin-left: -4px;
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+    &[aria-pressed="true"] {
+      background: var(--yellow);
+      color: #111111;
+    }
+  }
+}
+.anagram-table {
+  position: relative;
+  display: grid;
+  /* As big as fits, so that ten stand in a row on a phone. */
+  grid-template-columns: repeat(
+    var(--columns),
+    min(48px, (100vw - 72px) / var(--columns), 400px / var(--columns))
+  );
+  align-items: end;
+  justify-content: center;
+  gap: 14px 0;
+  justify-self: stretch;
+  min-height: 126px;
+  margin: 0 -14px;
+  padding: 24px 0 16px;
+  border-radius: 18px;
+  /* The marble table. */
+  background: #dcd6c9;
+  /* Shuffling can swing past the edges. */
+  overflow: hidden;
+
+  @media (prefers-color-scheme: dark) {
+    background: #8a8780;
+  }
+
+  button {
+    padding: 0 2px;
+  }
+  svg {
+    width: 100%;
+  }
+}
+
 .message {
   display: grid;
   place-items: center;
