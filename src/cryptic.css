@@ -345,6 +345,199 @@ a {
   }
 }
 
+.actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+}
+
+.anagram-button {
+  min-height: 46px;
+  padding: 0 18px;
+  border-radius: 30px;
+  background: var(--paper);
+  box-shadow: 0 3px 0 var(--shade);
+  font-weight: 700;
+}
+
+/* A letter on a sauce bottle or a pepper shaker. */
+.sauce,
+.pepper {
+  display: block;
+
+  .label {
+    fill: #fbfaf6;
+  }
+  text {
+    fill: #111111;
+    font: 400 25px var(--display);
+  }
+}
+.sauce {
+  .body {
+    fill: #3a1d12;
+  }
+  .cap {
+    fill: var(--red);
+  }
+}
+.pepper {
+  .body {
+    fill: #fbfaf6;
+    stroke: #b3ac9e;
+    stroke-width: 1.5px;
+  }
+  /* Steel. */
+  .cap {
+    fill: #c3c8cc;
+    stroke: #6b7177;
+    stroke-width: 1.5px;
+  }
+  .holes {
+    fill: #3f4449;
+  }
+}
+
+/* The anagram helper. It's tall, so that everything fits on a small phone
+   without scrolling unless the clue is long. */
+.modal:has(.anagram) {
+  padding-block: 20px 18px;
+
+  @media (max-height: 650px) {
+    max-height: 94dvh;
+    padding-block: 12px;
+
+    .close-button {
+      top: 4px;
+    }
+    .anagram {
+      gap: 10px;
+    }
+    .anagram-shelves {
+      min-height: 112px;
+      padding-top: 10px;
+    }
+    .hg-theme-default .hg-button {
+      height: 38px;
+    }
+  }
+}
+.anagram {
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  text-align: center;
+
+  h2 {
+    margin: 0;
+    /* Clears the close button on the narrowest phones. */
+    font-size: min(26px, 6.3vw);
+  }
+}
+.anagram-words {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 6px;
+
+  button {
+    min-width: 44px;
+    min-height: 44px;
+    padding: 0 12px;
+    border-radius: 12px;
+    background: var(--canvas);
+    font: 400 19px var(--display);
+
+    &.joined {
+      margin-left: -4px;
+    }
+    &:disabled {
+      opacity: 0.5;
+    }
+    &[aria-pressed="true"] {
+      background: var(--yellow);
+      color: #111111;
+    }
+  }
+}
+.anagram-switch {
+  min-height: 44px;
+  margin: -10px 0;
+  padding: 0 14px;
+  color: var(--blue-text);
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.anagram-empty {
+  position: absolute;
+  inset: 0 14px calc(var(--shelf) + var(--below));
+  display: grid;
+  place-items: center;
+  color: #111111;
+  font-weight: 600;
+  text-wrap: balance;
+}
+.anagram-shelves {
+  /* As big as fits, so that ten stand in a row on a phone. */
+  --size: min(var(--largest), (100vw - 72px) / var(--columns));
+  /* A bottle's height, from its picture's shape. */
+  --height: calc((var(--size) - 4px) * 75 / 40);
+  --above: 8px;
+  --shelf: 8px;
+  --below: 4px;
+  --wood: #a8713d;
+  --wood-edge: #75481f;
+  --wall: #dcd6c9;
+
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(var(--columns), var(--size));
+  grid-auto-rows: var(--height);
+  align-content: end;
+  justify-content: center;
+  row-gap: calc(var(--above) + var(--shelf) + var(--below));
+  justify-self: stretch;
+  min-height: 126px;
+  margin: 0 -14px;
+  padding: 14px 0 calc(var(--shelf) + var(--below));
+  border-radius: 18px;
+  /* A shelf under each row, from the bottom up. */
+  background:
+    repeating-linear-gradient(
+        to top,
+        transparent 0 var(--below),
+        var(--wood-edge) var(--below) calc(var(--below) + 3px),
+        var(--wood) calc(var(--below) + 3px) calc(var(--below) + var(--shelf)),
+        transparent calc(var(--below) + var(--shelf))
+          calc(var(--below) + var(--shelf) + var(--height) + var(--above))
+      )
+      bottom / 100%
+      calc(
+        var(--rows) *
+          (var(--below) + var(--shelf) + var(--height) + var(--above))
+      )
+      no-repeat,
+    var(--wall);
+  /* Shuffling can swing past the edges. */
+  overflow: hidden;
+
+  @media (prefers-color-scheme: dark) {
+    --wall: #8a8780;
+    --wood: #6f4522;
+    --wood-edge: #452810;
+  }
+
+  button {
+    padding: 0 2px;
+  }
+  svg {
+    width: 100%;
+  }
+}
+
 .message {
   display: grid;
   place-items: center;
@@ -720,6 +913,30 @@ a {
     &.hg-activeButton {
       background: var(--yellow);
       color: #111111;
+    }
+  }
+}
+
+/* In the anagram helper, it's part of the dialog. */
+.anagram .hg-theme-default.react-simple-keyboard {
+  position: static;
+  justify-self: stretch;
+  width: auto;
+  margin: 0 -20px;
+  /* The last row's shadow. */
+  padding: 0 0 2px;
+  background: none;
+
+  .hg-row {
+    gap: 4px;
+  }
+  .hg-button {
+    height: 44px;
+    padding: 0;
+    background: var(--canvas);
+
+    &.hg-activeButton {
+      background: var(--yellow);
     }
   }
 }
