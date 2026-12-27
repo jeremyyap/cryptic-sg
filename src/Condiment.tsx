@@ -4,7 +4,7 @@ type Props = { letter: string; kind: "sauce" | "pepper" };
 // or a shaker of white pepper.
 export default function Condiment({ letter, kind }: Props) {
   return (
-    <svg className={kind} viewBox="0 0 40 76" aria-hidden="true">
+    <svg className={kind} viewBox="0 0 40 75" aria-hidden="true">
       {kind === "sauce" ? (
         <>
           <path className="cap" d="M4 7 15 9V6q0-3 3-3h4q3 0 3 3v14H15V14Z" />

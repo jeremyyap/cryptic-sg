@@ -1,4 +1,4 @@
-// The letters in the anagram helper, in the order they stand on the table.
+// The letters in the anagram helper, in the order they stand on the shelves.
 export type MixLetter = {
   id: number;
   // The position in the clue of the word it came from, or null if typed.

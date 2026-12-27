@@ -380,9 +380,6 @@ a {
   .label {
     fill: #fbfaf6;
   }
-  .holes {
-    fill: #fbfaf6;
-  }
   text {
     fill: #111111;
     font: 400 25px var(--display);
@@ -403,8 +400,14 @@ a {
     stroke: #b3ac9e;
     stroke-width: 1.5px;
   }
+  /* Steel. */
   .cap {
-    fill: var(--blue);
+    fill: #c3c8cc;
+    stroke: #6b7177;
+    stroke-width: 1.5px;
+  }
+  .holes {
+    fill: #3f4449;
   }
 }
 
@@ -423,9 +426,9 @@ a {
     .anagram {
       gap: 10px;
     }
-    .anagram-table {
+    .anagram-shelves {
       min-height: 112px;
-      padding: 14px 0 8px;
+      padding-top: 10px;
     }
     .hg-theme-default .hg-button {
       height: 38px;
@@ -478,35 +481,62 @@ a {
   text-underline-offset: 3px;
 }
 .anagram-empty {
-  padding: 0 14px;
-  text-wrap: balance;
-  align-self: center;
+  position: absolute;
+  inset: 0 14px calc(var(--shelf) + var(--below));
+  display: grid;
+  place-items: center;
   color: #111111;
   font-weight: 600;
+  text-wrap: balance;
 }
-.anagram-table {
+.anagram-shelves {
+  /* As big as fits, so that ten stand in a row on a phone. */
+  --size: min(var(--largest), (100vw - 72px) / var(--columns));
+  /* A bottle's height, from its picture's shape. */
+  --height: calc((var(--size) - 4px) * 75 / 40);
+  --above: 8px;
+  --shelf: 8px;
+  --below: 4px;
+  --wood: #a8713d;
+  --wood-edge: #75481f;
+  --wall: #dcd6c9;
+
   position: relative;
   display: grid;
-  /* As big as fits, so that ten stand in a row on a phone. */
-  grid-template-columns: repeat(
-    var(--columns),
-    min(var(--largest), (100vw - 72px) / var(--columns))
-  );
-  align-items: end;
+  grid-template-columns: repeat(var(--columns), var(--size));
+  grid-auto-rows: var(--height);
+  align-content: end;
   justify-content: center;
-  gap: 8px 0;
+  row-gap: calc(var(--above) + var(--shelf) + var(--below));
   justify-self: stretch;
   min-height: 126px;
   margin: 0 -14px;
-  padding: 24px 0 16px;
+  padding: 14px 0 calc(var(--shelf) + var(--below));
   border-radius: 18px;
-  /* The marble table. */
-  background: #dcd6c9;
+  /* A shelf under each row, from the bottom up. */
+  background:
+    repeating-linear-gradient(
+        to top,
+        transparent 0 var(--below),
+        var(--wood-edge) var(--below) calc(var(--below) + 3px),
+        var(--wood) calc(var(--below) + 3px) calc(var(--below) + var(--shelf)),
+        transparent calc(var(--below) + var(--shelf))
+          calc(var(--below) + var(--shelf) + var(--height) + var(--above))
+      )
+      bottom / 100%
+      calc(
+        var(--rows) *
+          (var(--below) + var(--shelf) + var(--height) + var(--above))
+      )
+      no-repeat,
+    var(--wall);
   /* Shuffling can swing past the edges. */
   overflow: hidden;
 
   @media (prefers-color-scheme: dark) {
-    background: #8a8780;
+    --wall: #8a8780;
+    --wood: #6f4522;
+    --wood-edge: #452810;
   }
 
   button {

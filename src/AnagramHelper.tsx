@@ -41,10 +41,10 @@ function countText(count: number, needed: number): string {
   return count > needed ? `${letters} Tap one to remove it.` : letters;
 }
 
-// Slides everything on the table from where it was to where it is now, with
+// Slides everything on the shelves from where it was to where it is now, with
 // a hop and a tilt if it's being shuffled.
 function useSlide(mix: MixLetter[]) {
-  const table = useRef<HTMLDivElement>(null);
+  const shelves = useRef<HTMLDivElement>(null);
   const places = useRef(new Map<number, { x: number; y: number }>());
   const isShuffling = useRef(false);
 
@@ -54,7 +54,7 @@ function useSlide(mix: MixLetter[]) {
     const isStill = matchMedia("(prefers-reduced-motion: reduce)").matches;
     places.current = new Map();
     isShuffling.current = false;
-    for (const item of table.current?.querySelectorAll("button") ?? []) {
+    for (const item of shelves.current?.querySelectorAll("button") ?? []) {
       const id = Number(item.dataset.id);
       const to = { x: item.offsetLeft, y: item.offsetTop };
       const from = before.get(id);
@@ -91,7 +91,7 @@ function useSlide(mix: MixLetter[]) {
   }, [mix]);
 
   return {
-    table,
+    shelves,
     hopNext: () => {
       isShuffling.current = true;
     },
@@ -101,7 +101,7 @@ function useSlide(mix: MixLetter[]) {
 // Puts letters, from the clue's words or typed, on sauce bottles and pepper shakers,
 // to shuffle. It knows nothing that the player doesn't, so it isn't a hint.
 export default function AnagramHelper({ clue, mix, setMix }: Props) {
-  const { table, hopNext } = useSlide(mix);
+  const { shelves, hopNext } = useSlide(mix);
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   // The on-screen keyboard takes the place of the words.
   const [isTyping, setIsTyping] = useState(false);
@@ -126,21 +126,23 @@ export default function AnagramHelper({ clue, mix, setMix }: Props) {
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [setMix]);
 
-  const columns = mix.length > 10 ? Math.ceil(mix.length / 2) : mix.length;
+  const rows = mix.length > 10 ? 2 : 1;
+  const columns = Math.max(Math.ceil(mix.length / rows), 1);
 
   return (
     <div className="anagram">
       <h2>Mix letters</h2>
       <div
-        ref={table}
-        className="anagram-table"
+        ref={shelves}
+        className="anagram-shelves"
         role="group"
         aria-label="Letters"
         style={
           {
+            "--rows": rows,
             "--columns": columns,
             // Two rows are smaller, to leave room for the keyboard.
-            "--largest": mix.length > 10 ? "31px" : "48px",
+            "--largest": rows > 1 ? "31px" : "48px",
           } as CSSProperties
         }
       >
