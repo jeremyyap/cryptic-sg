@@ -2,7 +2,6 @@ import classNames from "classnames";
 import {
   clueWords,
   enumeration,
-  joinWords,
   spaceBefore,
   type Clue,
 } from "../lambda/clue.mjs";
@@ -16,30 +15,61 @@ type Props = {
   hidePunctuation?: boolean;
 };
 
-// Splits positions into runs of neighbours with the same label.
-function runsOf<T>(positions: number[], label: (i: number) => T) {
-  const runs: { label: T; positions: number[] }[] = [];
-  for (const i of positions) {
+// A stretch of the clue: part of a word, or the punctuation or space between.
+type Piece = {
+  text: string;
+  // The position of the word it's in. Punctuation and spaces have none.
+  word: number | null;
+  isPunctuation: boolean;
+};
+
+const piecesOf = (words: string[]): Piece[] =>
+  words
+    .flatMap((word, i) => [
+      {
+        text: i > 0 ? spaceBefore(word) : "",
+        word: null,
+        isPunctuation: false,
+      },
+      ...splitPunctuation(word).map((text, part) => {
+        const isPunctuation = part % 2 === 1;
+        return { text, word: isPunctuation ? null : i, isPunctuation };
+      }),
+    ])
+    .filter(({ text }) => text !== "");
+
+// Splits pieces into runs of neighbours whose words have the same label.
+// Punctuation and spaces join a run only from inside it, so that a mark ends
+// where its words do.
+function runsOf<T>(pieces: Piece[], label: (word: number) => T, unmarked: T) {
+  const labelOf = (piece?: Piece) =>
+    piece && piece.word !== null ? label(piece.word) : unmarked;
+  const runs: { label: T; pieces: Piece[] }[] = [];
+  pieces.forEach((piece, at) => {
+    const isWord = ({ word }: Piece) => word !== null;
+    const before = labelOf(pieces.slice(0, at + 1).findLast(isWord));
+    const after = labelOf(pieces.slice(at).find(isWord));
+    const own = before === after ? before : unmarked;
     const last = runs.at(-1);
-    if (last && last.label === label(i)) {
-      last.positions.push(i);
+    if (last && last.label === own) {
+      last.pieces.push(piece);
     } else {
-      runs.push({ label: label(i), positions: [i] });
+      runs.push({ label: own, pieces: [piece] });
     }
-  }
+  });
   return runs;
 }
 
 // The punctuation always gets its own elements, so that hiding it can't move
 // the rest of the clue.
-const withPunctuation = (text: string) =>
-  splitPunctuation(text).map((part, i) =>
-    i % 2 === 1 ? (
+const textOf = (pieces: Piece[]) =>
+  pieces.map(({ text, isPunctuation }, i) =>
+    isPunctuation ? (
       <span key={i} className="punctuation">
-        {part}
+        {text}
       </span>
     ) : (
-      part
+      text
     ),
   );
 
@@ -51,41 +81,36 @@ export default function ClueText({
   show,
   hidePunctuation = false,
 }: Props) {
-  const words = clueWords(clue.clue);
-
   // Which definition a word is in, if it's shown, or -1.
-  const definitionAt = (i: number) => {
-    const at = clue.definitions.findIndex((marks) => marks.includes(i));
+  const definitionAt = (word: number) => {
+    const at = clue.definitions.findIndex((marks) => marks.includes(word));
     return (at === 0 ? show.definition : show.indicators) ? at : -1;
   };
-  const isIndicator = (i: number) =>
-    show.indicators && clue.indicators.includes(i);
+  const isIndicator = (word: number) =>
+    show.indicators && clue.indicators.includes(word);
 
-  const textOf = (positions: number[]) =>
-    runsOf(positions, isIndicator).map((run, r) => {
-      const text = withPunctuation(
-        joinWords(run.positions.map((i) => words[i])),
-      );
-      return (
-        <span key={run.positions[0]}>
-          {r > 0 && spaceBefore(words[run.positions[0]])}
-          {run.label ? <mark className="indicator">{text}</mark> : text}
-        </span>
-      );
-    });
+  const withIndicators = (pieces: Piece[]) =>
+    runsOf(pieces, isIndicator, false).map((run, i) =>
+      run.label ? (
+        <mark key={i} className="indicator">
+          {textOf(run.pieces)}
+        </mark>
+      ) : (
+        <span key={i}>{textOf(run.pieces)}</span>
+      ),
+    );
 
   return (
     <p className={classNames("clue", { "hide-punctuation": hidePunctuation })}>
-      {runsOf([...words.keys()], definitionAt).map((run) => (
-        <span key={run.positions[0]}>
-          {run.positions[0] > 0 && spaceBefore(words[run.positions[0]])}
-          {run.label >= 0 ? (
-            <mark className="definition">{textOf(run.positions)}</mark>
-          ) : (
-            textOf(run.positions)
-          )}
-        </span>
-      ))}{" "}
+      {runsOf(piecesOf(clueWords(clue.clue)), definitionAt, -1).map((run, i) =>
+        run.label >= 0 ? (
+          <mark key={i} className="definition">
+            {withIndicators(run.pieces)}
+          </mark>
+        ) : (
+          <span key={i}>{withIndicators(run.pieces)}</span>
+        ),
+      )}{" "}
       <span className="enumeration">({enumeration(clue.answer)})</span>
     </p>
   );
