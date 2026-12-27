@@ -128,9 +128,13 @@ export default function Player() {
         )}
         {clue && !isLearning && <Game key={clue.date} clue={clue} />}
         {state === "none" && !isLearning && (
-          <p className="message">
-            There&rsquo;s no clue here yet. New ones come out at 8am.
-          </p>
+          <div className="coming-soon">
+            <h2>New clues start on 1 January at 8am</h2>
+            <p>In the meantime, learn with the tutorial clues.</p>
+            <a className="main-button" href={HOW_TO_PLAY}>
+              Try the tutorials
+            </a>
+          </div>
         )}
         {state === "failed" && !isLearning && (
           <p className="message">

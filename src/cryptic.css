@@ -551,6 +551,23 @@ a {
   text-wrap: balance;
 }
 
+/* Shown until the first clue is published. */
+.coming-soon {
+  display: grid;
+  justify-items: center;
+  gap: 14px;
+  padding-top: 20px;
+  text-wrap: balance;
+
+  h2 {
+    font-size: clamp(26px, 8vw, 36px);
+    line-height: 1.24;
+  }
+  p {
+    font-size: 18px;
+  }
+}
+
 .game a:not([class]),
 .date button {
   color: var(--blue-text);
