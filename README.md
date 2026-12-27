@@ -1,9 +1,9 @@
 # Cryptic SG
 
 A cryptic clue a day with a local twist, at https://cryptic.jeremyy.dev, with
-three hints: the definition, the indicators, and one letter that the player
-picks. In a double or triple definition, the indicators hint marks the other
-definitions. Progress is kept in the browser.
+three hints: the definition, the indicators, and letters that the player picks,
+one at a time. In a double or triple definition, the indicators hint marks the
+other definitions. Progress is kept in the browser.
 
 Clues aren't part of this repo.
 

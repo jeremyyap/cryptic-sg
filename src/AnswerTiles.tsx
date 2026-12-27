@@ -5,7 +5,7 @@ type Props = {
   answer: string;
   letters: string[];
   selected: number | null;
-  revealed: number | null;
+  revealed: number[];
   onSelect: (index: number) => void;
 };
 
@@ -50,9 +50,9 @@ export default function AnswerTiles({
                 type="button"
                 className={classNames("tile", {
                   selected: index === selected,
-                  revealed: index === revealed,
+                  revealed: revealed.includes(index),
                 })}
-                aria-label={`Letter ${index + 1}: ${letters[index] || "empty"}${index === revealed ? ", revealed" : ""}`}
+                aria-label={`Letter ${index + 1}: ${letters[index] || "empty"}${revealed.includes(index) ? ", revealed" : ""}`}
                 aria-current={index === selected ? "true" : undefined}
                 onClick={() => onSelect(index)}
               >

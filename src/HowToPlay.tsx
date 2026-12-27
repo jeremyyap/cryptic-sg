@@ -55,7 +55,8 @@ export default function HowToPlay() {
           In a double definition, it marks the second one.
         </li>
         <li>
-          <strong>One letter</strong> reveals a letter that you pick.
+          <strong>One letter</strong> reveals a letter that you pick. You can
+          use it again for another.
         </li>
       </ul>
     </div>
