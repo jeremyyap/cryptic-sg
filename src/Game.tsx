@@ -132,8 +132,13 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   };
 
   const type = (letter: string) => {
-    setLetter(selected, letter);
-    setSelected(nextTile(selected, 1));
+    // On a revealed tile, a different letter is meant for the next one.
+    const index =
+      hints.letters.includes(selected) && letter !== letters[selected]
+        ? nextTile(selected, 1)
+        : selected;
+    setLetter(index, letter);
+    setSelected(nextTile(index, 1));
   };
 
   // Clears the selected tile or, if there's nothing to clear, the one before.
@@ -169,14 +174,12 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
     }));
 
   const pick = (index: number) => {
+    setSelected(index);
     // Picking a revealed letter again doesn't use up another hint.
     if (isPicking && !hints.letters.includes(index)) {
       setLetter(index, solution[index]);
       revealHint({ letters: [...hints.letters, index] });
       setIsPicking(false);
-      setSelected(nextTile(index, 1));
-    } else {
-      setSelected(index);
     }
   };
 
