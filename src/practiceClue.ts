@@ -4,13 +4,13 @@ import type { Hints } from "./progress";
 // The clue that new players learn on. It's never a daily clue.
 export const PRACTICE_CLUE: Clue = {
   date: "",
-  clue: "Blur king at stealing",
-  answer: "TAKING",
-  definitions: [[3]],
-  indicators: [0],
+  clue: "Reason for rojak sauce",
+  answer: "CAUSE",
+  definitions: [[0]],
+  indicators: [2],
   indicatorNote: "",
   explanation:
-    "KING + AT, all mixed up, makes TAKING: another word for “stealing”.",
+    "SAUCE, all mixed up like rojak, makes CAUSE: another word for “reason”.",
 };
 
 // The hint that the player should open next, or null once they have what they

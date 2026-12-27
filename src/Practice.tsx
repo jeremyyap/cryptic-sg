@@ -3,7 +3,7 @@ import { nextHint } from "./practiceClue";
 import type { Hints } from "./progress";
 import Wordplay from "./Wordplay";
 
-const LETTERS_TO_MIX = ["KING", "AT"];
+const LETTERS_TO_MIX = ["SAUCE"];
 
 // The letters to mix up, fading as they go into the answer.
 function LettersToMix({ letters }: { letters: string[] }) {
@@ -78,20 +78,20 @@ export function Coach({ hints, letters }: { hints: Hints; letters: string[] }) {
       {next === "indicators" && (
         <>
           <p>
-            So the answer means &ldquo;stealing&rdquo;, in 6 letters. The other
-            words are the wordplay.
+            So the answer means &ldquo;reason&rdquo;, in 5 letters.
+            &ldquo;For&rdquo; just links it to the wordplay.
           </p>
           <p>
-            One of them is an <strong>indicator</strong>: it tells you what to
-            do. Tap the blue cup to see it.
+            One of the words left is an <strong>indicator</strong>: it tells you
+            what to do. Tap the blue cup to see it.
           </p>
         </>
       )}
       {next === null && (
         <>
           <p>
-            Someone <strong>blur</strong> is all mixed up. So mix up these
-            letters to find a word for &ldquo;stealing&rdquo;:
+            <strong>Rojak</strong> is all mixed up. So mix up these letters to
+            find a word for &ldquo;reason&rdquo;:
           </p>
           <LettersToMix letters={letters} />
           <p>Stuck? The red cup reveals a letter.</p>

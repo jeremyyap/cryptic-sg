@@ -1,5 +1,5 @@
 const KINDS = [
-  ["Mixed up", "Rearrange the letters.", "blur, terribly, renovated"],
+  ["Mixed up", "Rearrange the letters.", "rojak, blur, terribly"],
   ["Hidden", "Read it across the words.", "in, some, part of"],
   ["One inside another", "Put a word in a word.", "holding, around"],
   ["Cut", "Drop a letter or two.", "headless, endless"],
