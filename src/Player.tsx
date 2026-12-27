@@ -6,9 +6,9 @@ import { buttonColour, signColour, tilePath } from "../lambda/tiles.mjs";
 import Modal from "./Modal";
 import Archive from "./Archive";
 import Game from "./Game";
-import Help from "./Help";
-import { PRACTICE_CLUE } from "./practiceClue";
-import { isNewPlayer, savePractised } from "./progress";
+import HowToPlay from "./HowToPlay";
+import { HOW_TO_PLAY, TUTORIALS, tutorialLink } from "./tutorials";
+import useHash from "./useHash";
 
 type State = { clue: Clue } | "loading" | "failed";
 
@@ -18,22 +18,10 @@ export default function Player() {
       /^\/(\d{4}-\d{2}-\d{2})$/.exec(window.location.pathname)?.[1] ?? "latest",
   );
   const [state, setState] = useState<State>("loading");
-  const [dialog, setDialog] = useState<"help" | "archive" | null>(null);
-
-  const [isPractising, setIsPractising] = useState(false);
-  const [isNew, setIsNew] = useState(isNewPlayer);
-
-  const startPractice = () => {
-    setDialog(null);
-    setIsPractising(true);
-    window.scrollTo(0, 0);
-  };
-  const endPractice = () => {
-    savePractised();
-    setIsNew(false);
-    setIsPractising(false);
-    window.scrollTo(0, 0);
-  };
+  const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  const [hash, setHash] = useHash();
+  const tutorial = TUTORIALS.find((t) => tutorialLink(t) === hash);
+  const isLearning = hash.startsWith(HOW_TO_PLAY);
 
   useEffect(() => {
     // Cancelled if the date changes before it arrives.
@@ -63,8 +51,8 @@ export default function Player() {
   }, [date]);
 
   const open = (date: string) => {
-    setDialog(null);
-    setIsPractising(false);
+    setIsArchiveOpen(false);
+    setHash("");
     setDate(date);
     // The clue's own page (lambda/page.mjs), so its address can be
     // shared too.
@@ -82,15 +70,14 @@ export default function Player() {
       style={{ "--tiles": `url("/${tilePath(tileDate)}")` } as CSSProperties}
     >
       <header className="header">
-        <button
-          type="button"
+        <a
           className="round-button"
           data-colour={buttonColour(tileDate)}
           aria-label="How to play"
-          onClick={() => setDialog("help")}
+          href={HOW_TO_PLAY}
         >
           <IconQuestionMark size={24} />
-        </button>
+        </a>
         <h1 className="sign" data-colour={signColour(tileDate)}>
           Cryptic SG
         </h1>
@@ -99,40 +86,33 @@ export default function Player() {
           className="round-button"
           data-colour={buttonColour(tileDate)}
           aria-label="Past clues"
-          onClick={() => setDialog("archive")}
+          onClick={() => setIsArchiveOpen(true)}
         >
           <IconCalendarEvent size={24} />
         </button>
       </header>
       <main className="game">
-        {isPractising && (
-          <Game clue={PRACTICE_CLUE} onPracticeDone={endPractice} />
+        {tutorial ? (
+          <Game key={hash} clue={tutorial.clue} tutorial={tutorial} />
+        ) : (
+          isLearning && <HowToPlay />
         )}
-        {clue && !isPractising && (
+        {clue && !isLearning && (
           <>
             <p className="quiet date">
               {format(parseISO(clue.date), "EEEE, d MMMM")}
             </p>
-            <Game
-              key={clue.date}
-              clue={clue}
-              onPractice={isNew ? startPractice : undefined}
-            />
+            <Game key={clue.date} clue={clue} />
           </>
         )}
-        {state === "failed" && !isPractising && (
+        {state === "failed" && !isLearning && (
           <p className="message">
             There&rsquo;s no clue here yet. New ones come out at 8am.
           </p>
         )}
       </main>
-      {dialog === "help" && (
-        <Modal onHide={() => setDialog(null)}>
-          <Help onPractice={startPractice} />
-        </Modal>
-      )}
-      {dialog === "archive" && (
-        <Modal onHide={() => setDialog(null)}>
+      {isArchiveOpen && (
+        <Modal onHide={() => setIsArchiveOpen(false)}>
           <Archive current={clue?.date} onSelect={open} />
         </Modal>
       )}

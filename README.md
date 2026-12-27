@@ -36,6 +36,8 @@ which other projects use too.
   accounts in the `EDITOR_ADMINS` secret. To add one, log in to the editor: it
   shows the account's ID. Clues wait in a private bucket, where removed and
   overwritten ones are kept for 30 days.
+- **How to play:** `#how-to-play` lists a tutorial for each type of clue. Their
+  clues are in `src/tutorials.ts`, and are never daily clues.
 - **Publishing:** a Lambda runs at 8am Singapore time. It publishes every queued
   clue that's due, so it catches up on a day it missed. On a day with no clue,
   the last one stays up.

@@ -1,12 +1,8 @@
-import classNames from "classnames";
-
 type Props = {
   label: string;
   colour: "yellow" | "blue" | "red";
   used: boolean;
   pressed?: boolean;
-  // The one to tap next, in the practice clue.
-  isNext?: boolean;
   onClick: () => void;
 };
 
@@ -16,13 +12,12 @@ export default function HintCup({
   colour,
   used,
   pressed,
-  isNext = false,
   onClick,
 }: Props) {
   return (
     <button
       type="button"
-      className={classNames("hint", `hint-${colour}`, { next: isNext })}
+      className={`hint hint-${colour}`}
       disabled={used}
       aria-label={used ? `${label}, shown` : `Reveal ${label.toLowerCase()}`}
       aria-pressed={pressed}

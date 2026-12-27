@@ -1,5 +1,5 @@
 import { format, parseISO } from "date-fns";
-import { useEffect, useEffectEvent, useRef, useState } from "react";
+import { useEffect, useEffectEvent, useState } from "react";
 import Keyboard from "react-simple-keyboard";
 import "react-simple-keyboard/build/css/index.css";
 import {
@@ -13,13 +13,15 @@ import AnswerTiles from "./AnswerTiles";
 import ClueText from "./ClueText";
 import Feedback from "./Feedback";
 import HintCup from "./HintCup";
-import { Coach, PracticeBar, PracticeDone } from "./Practice";
-import { nextHint } from "./practiceClue";
+import { TutorialLinks, TutorialNext, TutorialText } from "./Tutorial";
+import { TUTORIALS, tutorialLink, type Tutorial } from "./tutorials";
 import {
   hintCount,
+  isNewPlayer,
   loadProgress,
   newProgress,
   saveProgress,
+  saveTutorialDone,
   type Hints,
 } from "./progress";
 
@@ -27,10 +29,8 @@ type Props = {
   clue: Clue;
   // The editor's preview: nothing is saved or shared.
   preview?: boolean;
-  // The practice clue: coached, and not saved. Called when it's over.
-  onPracticeDone?: () => void;
-  // Offers the practice clue, for new players.
-  onPractice?: () => void;
+  // The clue is this tutorial's: it's explained, and its answer isn't saved.
+  tutorial?: Tutorial;
 };
 
 const hintsText = (hints: Hints) => {
@@ -71,18 +71,22 @@ const isElsewhere = (target: EventTarget | null) =>
   (target instanceof HTMLElement &&
     target.closest("input, textarea, select") !== null);
 
-export default function Game({
-  clue,
-  preview = false,
-  onPracticeDone,
-  onPractice,
-}: Props) {
-  const isPractice = onPracticeDone !== undefined;
-  const isSaved = !preview && !isPractice;
+export default function Game({ clue, preview = false, tutorial }: Props) {
+  const isDaily = !preview && !tutorial;
   const solution = answerLetters(clue.answer);
-  const [progress, setProgress] = useState(() =>
-    isSaved ? loadProgress(clue.date, clue.answer) : newProgress(clue.answer),
-  );
+  const [progress, setProgress] = useState(() => {
+    if (isDaily) {
+      return loadProgress(clue.date, clue.answer);
+    }
+    const blank = newProgress(clue.answer);
+    // A tutorial starts with the marks showing, for its text to explain.
+    return tutorial
+      ? {
+          ...blank,
+          hints: { ...blank.hints, definition: true, indicators: true },
+        }
+      : blank;
+  });
   const { letters, hints, solved } = progress;
   const [selected, setSelected] = useState(() =>
     Math.max(letters.indexOf(""), 0),
@@ -93,22 +97,14 @@ export default function Game({
   const [notice, setNotice] = useState("");
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   const isFull = letters.every(Boolean);
-  const next = isPractice ? nextHint(hints) : null;
+  const [isNew] = useState(isNewPlayer);
   const notes = hintNotes(clue, hints);
 
   useEffect(() => {
-    if (isSaved) {
+    if (isDaily) {
       saveProgress(clue.date, progress);
     }
-  }, [isSaved, clue.date, progress]);
-
-  // Each step of the practice clue is about the cups, so keep them in view.
-  const cups = useRef<HTMLDivElement>(null);
-  useEffect(() => {
-    if (isPractice) {
-      cups.current?.scrollIntoView({ block: "nearest" });
-    }
-  }, [isPractice, next]);
+  }, [isDaily, clue.date, progress]);
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
@@ -149,6 +145,9 @@ export default function Game({
     }
     if (letters.join("") === solution) {
       setProgress((progress) => ({ ...progress, solved: true }));
+      if (tutorial) {
+        saveTutorialDone(tutorial.id);
+      }
       setIsPicking(false);
     } else {
       setIsWrong(true);
@@ -174,7 +173,7 @@ export default function Game({
     if (solved || e.ctrlKey || e.metaKey || e.altKey || isElsewhere(e.target)) {
       return;
     }
-    const button = e.target instanceof Element && e.target.closest("button");
+    const button = e.target instanceof Element && e.target.closest("button, a");
     if (e.key === "Escape") {
       setIsPicking(false);
     } else if (e.key === "ArrowLeft") {
@@ -182,7 +181,7 @@ export default function Game({
     } else if (e.key === "ArrowRight") {
       move(1);
     } else if (e.key === "Enter") {
-      // A focused button, other than a tile, does its own thing.
+      // A focused button or link, other than a tile, does its own thing.
       if (button && !button.classList.contains("tile")) {
         return;
       }
@@ -238,9 +237,7 @@ export default function Game({
 
   return (
     <>
-      {isPractice && (
-        <PracticeBar hints={hints} solved={solved} onSkip={onPracticeDone} />
-      )}
+      {tutorial && <TutorialLinks />}
       <ClueText
         clue={clue}
         show={solved ? { definition: true, indicators: true } : hints}
@@ -258,11 +255,11 @@ export default function Game({
       {solved ? (
         <section className="solved" role="status">
           <h2>
-            {isPractice ? "You got it!" : `Solved with ${hintsText(hints)}!`}
+            {tutorial ? "You got it!" : `Solved with ${hintsText(hints)}!`}
           </h2>
           <p className="explanation">{clue.explanation}</p>
-          {isPractice && <PracticeDone onDone={onPracticeDone} />}
-          {isSaved && (
+          {tutorial && <TutorialNext tutorial={tutorial} />}
+          {isDaily && (
             <>
               <button type="button" className="main-button" onClick={share}>
                 Share
@@ -274,7 +271,7 @@ export default function Game({
         </section>
       ) : (
         <>
-          {(!isPractice || isFull) && (
+          {(!tutorial || isFull) && (
             <button
               type="button"
               className="main-button"
@@ -285,39 +282,34 @@ export default function Game({
             </button>
           )}
           <div className="message" role="status">
-            {isPicking ? (
-              "Pick a tile to reveal its letter."
-            ) : isWrong ? (
-              "Not quite. Try again."
-            ) : isPractice && isFull ? null : isPractice ? (
-              <Coach hints={hints} letters={letters} />
-            ) : notes ? (
-              notes
-            ) : (
-              onPractice && (
-                <button
-                  type="button"
-                  className="text-button"
-                  onClick={onPractice}
-                >
-                  New to cryptics? Try a practice clue
-                </button>
-              )
-            )}
+            {isPicking
+              ? "Pick a tile to reveal its letter."
+              : isWrong
+                ? "Not quite. Try again."
+                : tutorial
+                  ? !isFull && (
+                      <TutorialText tutorial={tutorial} letters={letters} />
+                    )
+                  : notes
+                    ? notes
+                    : isDaily &&
+                      isNew && (
+                        <a href={tutorialLink(TUTORIALS[0])}>
+                          New to cryptics? Try a practice clue
+                        </a>
+                      )}
           </div>
-          <div ref={cups} className="hints" role="group" aria-label="Hints">
+          <div className="hints" role="group" aria-label="Hints">
             <HintCup
               label="Definition"
               colour="yellow"
               used={hints.definition}
-              isNext={next === "definition"}
               onClick={() => revealHint({ definition: true })}
             />
             <HintCup
               label="Indicators"
               colour="blue"
               used={hints.indicators}
-              isNext={next === "indicators"}
               onClick={() => revealHint({ indicators: true })}
             />
             <HintCup
@@ -328,7 +320,7 @@ export default function Game({
               onClick={() => setIsPicking(!isPicking)}
             />
           </div>
-          {hasTouchScreen && !preview && next === null && (
+          {hasTouchScreen && !preview && (
             <Keyboard
               layout={{
                 default: [

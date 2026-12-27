@@ -46,26 +46,35 @@ export function saveProgress(date: string, progress: Progress): void {
   }
 }
 
-const PRACTISED_KEY = "cryptic:practised";
+const TUTORIALS_KEY = "cryptic:tutorials";
 
-export function savePractised(): void {
+// The IDs of the tutorials that the player has solved.
+export function doneTutorials(): string[] {
   try {
-    localStorage.setItem(PRACTISED_KEY, "true");
+    return JSON.parse(localStorage.getItem(TUTORIALS_KEY) ?? "[]");
   } catch {
-    // The practice clue is offered again next time.
+    return [];
   }
 }
 
-// Whether the player has neither tried the practice clue nor solved a clue.
-export function isNewPlayer(): boolean {
+export function saveTutorialDone(id: string): void {
   try {
-    return (
-      localStorage.getItem(PRACTISED_KEY) === null &&
-      !Object.keys(localStorage).some(
-        (key) =>
-          key.startsWith(storageKey("")) &&
-          read(key.slice(storageKey("").length))?.solved,
-      )
+    const done = new Set([...doneTutorials(), id]);
+    localStorage.setItem(TUTORIALS_KEY, JSON.stringify([...done]));
+  } catch {
+    // Storage full or disabled: it won't be ticked.
+  }
+}
+
+// Whether the player hasn't solved anything yet, not even a tutorial.
+export function isNewPlayer(): boolean {
+  if (doneTutorials().length > 0) {
+    return false;
+  }
+  try {
+    const prefix = storageKey("");
+    return !Object.keys(localStorage).some(
+      (key) => key.startsWith(prefix) && read(key.slice(prefix.length))?.solved,
     );
   } catch {
     return true;

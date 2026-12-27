@@ -78,6 +78,10 @@ button {
   &:disabled {
     cursor: default;
   }
+}
+
+button,
+a {
   &:focus-visible {
     outline: 3px solid var(--blue-text);
     outline-offset: 3px;
@@ -325,6 +329,7 @@ button {
 }
 
 .main-button {
+  text-decoration: none;
   padding: 9px 30px 10px;
   border-radius: 30px;
   background: var(--red);
@@ -349,21 +354,20 @@ button {
   text-wrap: balance;
 }
 
-.text-button {
-  min-height: 44px;
-  padding: 0 10px;
+.game a:not([class]) {
   color: var(--blue-text);
   font-weight: 700;
-  text-decoration: underline;
   text-underline-offset: 3px;
 }
 /* A full-sized target without pushing the clue down. */
-.date .text-button {
-  margin-block: -11px;
+.date a {
+  display: inline-block;
+  margin-block: -10px;
+  padding: 10px;
 }
 
-/* The practice clue's next step. */
-.coach {
+/* Explains a tutorial's clue, with the marks in the same colours. */
+.tutorial-text {
   display: grid;
   gap: 6px;
   width: min(100%, 440px);
@@ -373,16 +377,27 @@ button {
   background: var(--paper);
   font-weight: 500;
   text-wrap: pretty;
+
+  mark {
+    background: none;
+    color: inherit;
+    font-weight: 700;
+  }
+  .definition {
+    background: linear-gradient(var(--mark), var(--mark)) 0 88% / 100% 36%
+      no-repeat;
+  }
+  .indicator {
+    color: var(--blue-text);
+    text-decoration: underline dotted 2px;
+    text-underline-offset: 4px;
+  }
 }
 .mix {
   display: flex;
   justify-content: center;
-  gap: 16px;
+  gap: 4px;
 
-  > span {
-    display: flex;
-    gap: 4px;
-  }
   b {
     width: 32px;
     border-radius: 7px;
@@ -395,48 +410,11 @@ button {
   }
 }
 
-.wordplay-card {
-  width: min(100%, 440px);
-  margin-top: 8px;
-  padding: 16px 18px;
-  border-radius: 18px;
-  background: var(--paper);
-
-  h3 {
-    font-size: 20px;
-  }
-}
-.wordplay {
-  margin: 10px 0 0;
-  text-align: left;
-
-  > div {
-    padding: 8px 0;
-    border-top: 1px solid var(--shade);
-  }
-  dt {
-    font-weight: 700;
-  }
-  dd {
-    margin: 0;
-  }
-}
-.wordplay-words {
-  color: var(--muted);
-  font-style: italic;
-}
-
 .hints {
   display: flex;
   justify-content: center;
   gap: 8px;
   width: 100%;
-  scroll-margin-bottom: 12px;
-
-  /* Clear of the on-screen keyboard. */
-  &:has(~ .react-simple-keyboard) {
-    scroll-margin-bottom: calc(180px + env(safe-area-inset-bottom));
-  }
 }
 
 .hint {
@@ -456,18 +434,6 @@ button {
   }
   &[aria-pressed="true"] {
     box-shadow: inset 0 0 0 3px var(--red-text);
-  }
-  &.next {
-    background: var(--paper);
-    box-shadow: inset 0 0 0 3px var(--colour);
-
-    svg {
-      animation: nudge 1.4s ease-in-out infinite;
-
-      @media (prefers-reduced-motion: reduce) {
-        animation: none;
-      }
-    }
   }
   &:disabled {
     color: var(--muted);
@@ -495,12 +461,6 @@ button {
     fill: none;
     stroke: var(--colour);
     stroke-width: 5px;
-  }
-}
-
-@keyframes nudge {
-  50% {
-    transform: translateY(-4px);
   }
 }
 
@@ -625,17 +585,55 @@ button {
   line-height: 1;
 }
 
-.help {
+.how-to-play {
+  width: min(100%, 480px);
+  text-align: left;
+
+  .date {
+    text-align: center;
+  }
+  h2 {
+    margin-bottom: 8px;
+    font-size: 28px;
+    line-height: 1.2;
+  }
   h3 {
-    margin: 18px 0 6px;
-    font-size: 20px;
-  }
-  p,
-  ul {
-    margin: 0 0 12px;
+    margin: 24px 0 6px;
+    font-size: 21px;
   }
   ul {
+    margin: 0;
     padding-left: 1.2em;
+  }
+}
+
+.how-to-play .clue-types {
+  margin: 10px 0 14px;
+  padding: 4px 16px;
+  border-radius: 18px;
+  background: var(--paper);
+  list-style: none;
+
+  li + li {
+    border-top: 1px solid var(--shade);
+  }
+  a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 0;
+    color: inherit;
+    font-weight: 400;
+    text-decoration: none;
+  }
+  strong,
+  .quiet {
+    display: block;
+  }
+  svg {
+    flex: none;
+    color: var(--blue-text);
   }
 }
 
