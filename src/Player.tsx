@@ -10,18 +10,31 @@ import HowToPlay from "./HowToPlay";
 import { HOW_TO_PLAY, TUTORIALS, tutorialLink } from "./tutorials";
 import useHash from "./useHash";
 
-type State = { clue: Clue } | "loading" | "failed";
+type State = { clue: Clue } | "loading" | "none" | "failed";
+
+// The clue's date in the page's address, /yyyy-MM-dd.
+const dateInAddress = () =>
+  /^\/(\d{4}-\d{2}-\d{2})$/.exec(window.location.pathname)?.[1] ?? "latest";
 
 export default function Player() {
-  const [date, setDate] = useState(
-    () =>
-      /^\/(\d{4}-\d{2}-\d{2})$/.exec(window.location.pathname)?.[1] ?? "latest",
-  );
+  const [date, setDate] = useState(dateInAddress);
   const [state, setState] = useState<State>("loading");
+  // The address had a date without a clue, so the latest one is showing.
+  const [isDateUnknown, setIsDateUnknown] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
   const [hash, setHash] = useHash();
   const tutorial = TUTORIALS.find((t) => tutorialLink(t) === hash);
   const isLearning = hash.startsWith(HOW_TO_PLAY);
+
+  // The browser's Back and Forward buttons.
+  useEffect(() => {
+    const listener = () => {
+      setIsDateUnknown(false);
+      setDate(dateInAddress());
+    };
+    window.addEventListener("popstate", listener);
+    return () => window.removeEventListener("popstate", listener);
+  }, []);
 
   useEffect(() => {
     // Cancelled if the date changes before it arrives.
@@ -29,37 +42,49 @@ export default function Player() {
     fetch(`/cryptics/${encodeURIComponent(date)}.json`, {
       signal: controller.signal,
     })
-      .then((response) => {
+      .then(async (response) => {
+        // The site's bucket answers 403 for a file that isn't there.
+        if (response.status === 403 || response.status === 404) {
+          if (date === "latest") {
+            setState("none");
+            return;
+          }
+          // Show the latest clue instead, at its own address.
+          window.history.replaceState({}, "", `/${window.location.hash}`);
+          setIsDateUnknown(true);
+          setDate("latest");
+          return;
+        }
         if (!response.ok) {
           throw new Error(`Loading the clue failed: ${response.status}`);
         }
-        return response.json();
+        const clue: Clue = await response.json();
+        setState({ clue });
       })
-      .then((clue: Clue) => setState({ clue }))
       .catch(() => {
-        if (controller.signal.aborted) {
-          return;
-        }
-        // An unknown date (or a bad link) shows the latest clue instead.
-        if (date === "latest") {
+        if (!controller.signal.aborted) {
           setState("failed");
-        } else {
-          setDate("latest");
         }
       });
     return () => controller.abort();
   }, [date]);
 
+  const clue = typeof state === "object" ? state.clue : null;
+
   const open = (date: string) => {
     setIsArchiveOpen(false);
     setHash("");
+    setIsDateUnknown(false);
     setDate(date);
     // The clue's own page (lambda/page.mjs), so its address can be
-    // shared too.
-    window.history.replaceState({}, "", `/${date}`);
+    // shared too. Back returns to what was showing, if that was different.
+    if (clue?.date === date && !isLearning) {
+      window.history.replaceState({}, "", `/${date}`);
+    } else {
+      window.history.pushState({}, "", `/${date}`);
+    }
   };
 
-  const clue = typeof state === "object" ? state.clue : null;
   // Until the clue arrives, today's tiles: a new day starts at 8am in
   // Singapore, which is midnight UTC.
   const tileDate = clue?.date ?? new Date().toISOString().slice(0, 10);
@@ -92,6 +117,11 @@ export default function Player() {
         </button>
       </header>
       <main className="game">
+        {isDateUnknown && clue && !isLearning && (
+          <p className="message" role="status">
+            There&rsquo;s no clue for that date. Here&rsquo;s the latest one.
+          </p>
+        )}
         {tutorial ? (
           <Game key={hash} clue={tutorial.clue} tutorial={tutorial} />
         ) : (
@@ -105,9 +135,15 @@ export default function Player() {
             <Game key={clue.date} clue={clue} />
           </>
         )}
-        {state === "failed" && !isLearning && (
+        {state === "none" && !isLearning && (
           <p className="message">
             There&rsquo;s no clue here yet. New ones come out at 8am.
+          </p>
+        )}
+        {state === "failed" && !isLearning && (
+          <p className="message">
+            The clue couldn&rsquo;t be loaded. Check your connection, then
+            reload the page.
           </p>
         )}
       </main>
