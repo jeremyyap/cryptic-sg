@@ -15,6 +15,11 @@ export default function Archive({ current, onSelect }: Props) {
   useEffect(() => {
     fetch("/cryptics/index.json")
       .then((response) => {
+        // The site's bucket answers 403 for a file that isn't there: no clue
+        // has been published yet.
+        if (response.status === 403 || response.status === 404) {
+          return { dates: [] };
+        }
         if (!response.ok) {
           throw new Error(`Loading the dates failed: ${response.status}`);
         }
@@ -28,6 +33,7 @@ export default function Archive({ current, onSelect }: Props) {
     <>
       <h2>Past clues</h2>
       {failed && <p>They can&rsquo;t be loaded. Try again later.</p>}
+      {dates?.length === 0 && <p>There are none yet.</p>}
       <ul className="archive">
         {dates?.map((date) => (
           <li key={date}>
