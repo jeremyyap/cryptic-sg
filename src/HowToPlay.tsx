@@ -64,6 +64,14 @@ export default function HowToPlay() {
         any that you type, for solving anagrams. It doesn&rsquo;t count as a
         hint.
       </p>
+
+      <p className="quiet more-links">
+        <a href="https://jeremyy.dev">More games</a> ·{" "}
+        <a href="https://xword.jeremyy.dev">Xword SG</a> ·{" "}
+        <a href="https://ko-fi.com/jeremyydev" target="_blank" rel="noreferrer">
+          Buy me a kopi
+        </a>
+      </p>
     </div>
   );
 }
