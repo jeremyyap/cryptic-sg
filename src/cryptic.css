@@ -849,6 +849,11 @@ a {
   }
 }
 
+.how-to-play .more-links {
+  margin-top: 28px;
+  text-align: center;
+}
+
 .how-to-play .clue-types {
   margin: 10px 0 14px;
   padding: 4px 16px;
