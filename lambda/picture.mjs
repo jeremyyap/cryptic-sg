@@ -22,15 +22,15 @@ const MAX_TEXT_HEIGHT = 330;
 const SMALL = 0.72;
 
 // The colours are from src/cryptic.css.
-const LABELS = {
+export const LABELS = {
   red: { fill: "#d7261e", text: "#fbfaf6" },
   blue: { fill: "#1f4e9c", text: "#fbfaf6" },
   yellow: { fill: "#f6c90e", text: "#111111" },
 };
-const WHITE = "#fbfaf6";
-const CANVAS = "#ece8df";
-const INK = "#111111";
-const QUIET = "#6b665e";
+export const WHITE = "#fbfaf6";
+export const CANVAS = "#ece8df";
+export const INK = "#111111";
+export const QUIET = "#6b665e";
 
 const read = (specifier) =>
   readFile(fileURLToPath(import.meta.resolve(specifier)));
@@ -49,7 +49,37 @@ const load = () =>
     return fonts;
   })());
 
-const escape = (text) =>
+/**
+ * Draws SVG in Caprasimo: measure gives a text's width at a font size, and
+ * png renders a whole document. The share picture and the reels use it.
+ */
+export async function createRenderer() {
+  const fontBuffers = await load();
+  const options = {
+    font: { fontBuffers, defaultFontFamily: "Caprasimo" },
+  };
+  return {
+    measure(text, size) {
+      const resvg = new Resvg(
+        `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}"><text y="300" font-family="Caprasimo" font-size="${size}">${text}</text></svg>`,
+        options,
+      );
+      const width = resvg.getBBox()?.width ?? 0;
+      resvg.free();
+      return width;
+    },
+    png(svg) {
+      const resvg = new Resvg(svg, options);
+      const image = resvg.render();
+      const png = image.asPng();
+      image.free();
+      resvg.free();
+      return png;
+    },
+  };
+}
+
+export const escape = (text) =>
   text.replace(
     /[&<>"]/g,
     (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c],
@@ -93,17 +123,7 @@ export function breakLines(widths, space, max) {
  */
 export async function drawPicture(clue, tile, labelColour) {
   const label = LABELS[labelColour];
-  const fontBuffers = await load();
-  const options = {
-    font: { fontBuffers, defaultFontFamily: "Caprasimo" },
-  };
-  const measure = (text, size) => {
-    const svg = document(`<text y="300" font-size="${size}">${text}</text>`);
-    const resvg = new Resvg(svg, options);
-    const width = resvg.getBBox()?.width ?? 0;
-    resvg.free();
-    return width;
-  };
+  const { measure, png } = await createRenderer();
 
   const length = `(${enumeration(clue.answer)})`;
   const words = clue.clue.trim().split(/\s+/).map(escape);
@@ -179,10 +199,5 @@ export async function drawPicture(clue, tile, labelColour) {
     ].join(""),
     defs,
   );
-  const resvg = new Resvg(svg, options);
-  const image = resvg.render();
-  const png = image.asPng();
-  image.free();
-  resvg.free();
-  return png;
+  return png(svg);
 }

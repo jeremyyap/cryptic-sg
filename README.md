@@ -62,6 +62,23 @@ which other projects use too.
 Everything is on AWS, in `terraform/`. The site's DNS records are in the
 jeremyyap.github.io repo.
 
+## Instagram reels
+
+`npm run reel -- YYYY-MM-DD` makes a reel of a clue in `reels/YYYY-MM-DD/`:
+`reel.mp4` (1080×1920, 30 fps, with a silent sound track to add music to in
+Instagram), `cover.png` and `caption.txt`. It needs ffmpeg and
+`npm install --prefix lambda`, since it draws with the share picture's code.
+
+The reel shows the clue with empty tiles and a 10-second countdown, then the
+site's address. The answer stays hidden, so nobody's spoiled. `--reveal` adds
+it at the end: the tiles fill in, the definition and indicators are marked as
+in the player, and the explanation shows. `--countdown 5` shortens the wait.
+
+The clue comes from `--file` (one clue, or a list of them, for queued clues),
+else `public/cryptics/`, else the live site, which only has published clues.
+`latest` in place of a date takes the newest. Everything is kept clear of the
+parts of a reel that Instagram covers, and a long clue is set smaller to fit.
+
 ## Deploying
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds and tests the

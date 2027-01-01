@@ -12,3 +12,6 @@ dist
 
 # Clues are never in this repo
 public/cryptics/
+
+# Reels made by scripts/reel.mjs, which may show answers
+reels/
