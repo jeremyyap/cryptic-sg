@@ -298,16 +298,21 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
 
       {solved ? (
         <section className="solved" role="status">
-          <h2>
-            {tutorial ? "You got it!" : `Solved with ${hintsText(hints)}!`}
-          </h2>
+          {tutorial && <h2>You got it!</h2>}
+          {preview && <h2>Solved!</h2>}
           <p className="explanation">{clue.explanation}</p>
           {tutorial && <TutorialNext tutorial={tutorial} />}
           {isDaily && (
             <>
-              <button type="button" className="main-button" onClick={share}>
-                Share
-              </button>
+              <div className="result">
+                <h2>
+                  <span className="visually-hidden">Solved with </span>
+                  {hintsText(hints)}
+                </h2>
+                <button type="button" className="main-button" onClick={share}>
+                  Share
+                </button>
+              </div>
               <p className="quiet">
                 {notice || (
                   <>
