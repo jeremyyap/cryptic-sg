@@ -62,6 +62,69 @@ which other projects use too.
 Everything is on AWS, in `terraform/`. The site's DNS records are in the
 jeremyyap.github.io repo.
 
+## Instagram reels
+
+`npm run reel -- YYYY-MM-DD` makes a reel of a clue in `reels/YYYY-MM-DD/`:
+`reel.mp4` (1080×1920, 30 fps, with music), `cover.png` and `caption.txt`. It needs ffmpeg and
+`npm install --prefix lambda`, since it draws with the share picture's code.
+
+The reel shows the clue with empty tiles and a 10-second countdown, then
+points to the link in bio, while the rows of floor tiles drift slowly left and right,
+a whole tile over the reel so that it loops without a jump. A reel takes about
+10 seconds to make. The answer stays hidden, so nobody's spoiled. `--reveal` adds
+it at the end: the tiles fill in, the definition and indicators are marked as
+in the player, and the explanation shows. `--countdown 5` shortens the wait.
+
+The clue comes from `--file` (one clue, or a list of them, for queued clues),
+else `public/cryptics/`, else the live site, which only has published clues.
+`latest` in place of a date takes the newest. Everything is kept clear of the
+parts of a reel that Instagram covers, and a long clue is set smaller to fit.
+
+### Music
+
+Each reel has one of the tracks in `music/`, faded in and out. The clue's
+date picks it, so the tracks take turns and a clue's reel always gets the same
+one; `--music path/to/track.mp3` picks one, and `--music none` leaves the reel
+silent. The tracks aren't in git, since their free licence doesn't allow
+sharing the files themselves. They're kept in the queue bucket, under
+`music/`, where the posting workflow gets them. To add one, put it in both:
+`aws s3 cp track.mp3 s3://queue.cryptic.jeremyy.dev/music/`. Keep the same file
+names in both places, so that a clue gets the same track here as on Instagram.
+
+### Posting reels
+
+`.github/workflows/reel.yml` posts each day's reel to Instagram at 8:20am,
+with the answer hidden. It makes the reel, puts it and its cover at
+`/reels/YYYY-MM-DD.mp4` and `.jpg` on the site, where Instagram fetches them
+(they're removed after 7 days), then posts it with the caption through the
+Instagram API (`scripts/post-reel.mjs`). On a day with no new clue it posts
+nothing, and it never posts a clue twice. The Instagram token is kept in
+AWS, in the SSM parameter `/cryptic/instagram-token`, and each run renews it,
+so it never runs out while reels go out at least every 60 days. The AWS role
+it uses is in `terraform/reels.tf`.
+
+To set it up, once:
+
+1. In Instagram, switch Cryptic SG's account to a professional one (Creator
+   or Business): Settings, then Account type and tools.
+2. At developers.facebook.com, create an app with the Instagram use case (API
+   setup with Instagram login). Add the account under App roles as an
+   Instagram tester, and accept the invite in Instagram. While the app is in
+   development mode, it needs no review to post to its own testers' accounts.
+3. In the app's API setup, generate a token for the account, with
+   `instagram_business_basic` and `instagram_business_content_publish`.
+4. Save the token in a file and keep it out of your shell's history:
+   `aws ssm put-parameter --region ap-southeast-1 --name /cryptic/instagram-token --type SecureString --value file://token.txt`,
+   then delete the file.
+5. Deploy, so that the role exists, and put the tracks in the queue bucket:
+   `aws s3 cp music/ s3://queue.cryptic.jeremyy.dev/music/ --recursive`.
+6. In this repository's settings, add the environment `instagram`, limited to
+   the `main` branch, and the Actions variable `INSTAGRAM_POSTING` set to `on`.
+7. Try it from the Actions tab: run "Post the reel" with "dry run" ticked. It
+   makes and uploads the reel and checks the token, without posting.
+
+Put the site's address in the account's bio, since reels point there.
+
 ## Deploying
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds and tests the

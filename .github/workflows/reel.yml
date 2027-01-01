@@ -1,0 +1,130 @@
+# Posts the day's clue to Instagram as a reel, with the answer hidden, soon
+# after the 8am publish. It runs only once the repository variable
+# INSTAGRAM_POSTING is "on" (README, "Posting reels"); running it by hand works
+# either way, and can post an earlier clue or stop short of posting.
+name: Post the reel
+
+on:
+  schedule:
+    # 8:20am in Singapore, after the publisher's run at 8.
+    - cron: "20 0 * * *"
+  workflow_dispatch:
+    inputs:
+      date:
+        description: "The clue's date (yyyy-MM-dd). Empty for today's."
+        required: false
+      dry_run:
+        description: "Make and upload the reel, but don't post it."
+        type: boolean
+        default: false
+
+# One at a time, so a clue is never posted twice.
+concurrency:
+  group: reel
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  AWS_REGION: ap-southeast-1
+  # terraform/reels.tf
+  AWS_ROLE_ARN: arn:aws:iam::511953983179:role/cryptic_github_reels
+  SITE: https://cryptic.jeremyy.dev
+  BUCKET: cryptic.jeremyy.dev
+  QUEUE: queue.cryptic.jeremyy.dev
+  TOKEN_PARAMETER: /cryptic/instagram-token
+
+jobs:
+  post:
+    if: github.event_name == 'workflow_dispatch' || vars.INSTAGRAM_POSTING == 'on'
+    runs-on: ubuntu-latest
+    # Holds nothing itself; only jobs in it can assume the role.
+    environment: instagram
+    permissions:
+      contents: read
+      id-token: write
+    timeout-minutes: 20
+    steps:
+      - name: Find the clue
+        id: clue
+        env:
+          INPUT_DATE: ${{ inputs.date }}
+        run: |
+          date=${INPUT_DATE:-$(date -u +%F)}
+          if ! [[ "$date" =~ ^[0-9]{4}-[0-9]{2}-[0-9]{2}$ ]]; then
+            echo "::error::$date isn't a date (yyyy-MM-dd)."
+            exit 1
+          fi
+          # On a day with no new clue, the last one stays up: nothing to post.
+          if ! curl -fsS -o /dev/null "$SITE/cryptics/$date.json"; then
+            echo "No clue is published for $date."
+            echo "date=" >> "$GITHUB_OUTPUT"
+            exit 0
+          fi
+          echo "date=$date" >> "$GITHUB_OUTPUT"
+
+      - if: steps.clue.outputs.date
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - if: steps.clue.outputs.date
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 26
+          cache: npm
+          cache-dependency-path: lambda/package-lock.json
+
+      - if: steps.clue.outputs.date
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
+      - name: Make the reel
+        if: steps.clue.outputs.date
+        env:
+          DATE: ${{ steps.clue.outputs.date }}
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg > /dev/null
+          npm ci --omit=dev --prefix lambda
+          aws s3 sync "s3://$QUEUE/music/" music/ --exclude "*" --include "*.mp3" --only-show-errors
+          node scripts/reel.mjs "$DATE" --out reel
+          ffmpeg -loglevel error -i reel/cover.png -q:v 2 reel/cover.jpg
+
+      - name: Put it where Instagram can fetch it
+        if: steps.clue.outputs.date
+        env:
+          DATE: ${{ steps.clue.outputs.date }}
+        run: |
+          aws s3 cp reel/reel.mp4 "s3://$BUCKET/reels/$DATE.mp4" \
+            --content-type video/mp4 --cache-control "public, max-age=86400"
+          aws s3 cp reel/cover.jpg "s3://$BUCKET/reels/$DATE.jpg" \
+            --content-type image/jpeg --cache-control "public, max-age=86400"
+          curl -fsSI "$SITE/reels/$DATE.mp4" > /dev/null
+
+      - name: Post it
+        if: steps.clue.outputs.date
+        env:
+          DATE: ${{ steps.clue.outputs.date }}
+          DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+        run: |
+          token=$(aws ssm get-parameter --name "$TOKEN_PARAMETER" \
+            --with-decryption --query Parameter.Value --output text)
+          echo "::add-mask::$token"
+          export IG_ACCESS_TOKEN="$token"
+          node scripts/post-reel.mjs $DRY_RUN \
+            --video "$SITE/reels/$DATE.mp4" \
+            --cover "$SITE/reels/$DATE.jpg" \
+            --caption reel/caption.txt \
+            --audio-name "Cryptic SG"
+
+          # A token lasts 60 days, and each run renews it. If renewing fails,
+          # the old one still works, so this only warns.
+          if node scripts/post-reel.mjs --refresh-token "$RUNNER_TEMP/token"; then
+            aws ssm put-parameter --name "$TOKEN_PARAMETER" --type SecureString \
+              --overwrite --value "file://$RUNNER_TEMP/token" > /dev/null
+          else
+            echo "::warning::The Instagram token wasn't renewed."
+          fi
+          rm -f "$RUNNER_TEMP/token"

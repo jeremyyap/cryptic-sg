@@ -12,3 +12,9 @@ dist
 
 # Clues are never in this repo
 public/cryptics/
+
+# Reels made by scripts/reel.mjs, which may show answers
+reels/
+
+# The reels' music: its licence doesn't allow sharing the files themselves
+music/
