@@ -37,7 +37,6 @@ import {
 import { buttonColour, signColour, tilePath } from "../lambda/tiles.mjs";
 
 const SITE = "https://cryptic.jeremyy.dev";
-const SITE_NAME = "cryptic.jeremyy.dev";
 const ROOT = new URL("../", import.meta.url);
 
 const WIDTH = 1080;
@@ -496,20 +495,14 @@ function drawFrame(scene, { clue, tile, layout, answer }) {
     y += 30;
   }
   if (scene.invite) {
-    if (!scene.explanation) line("Solve it, with hints, at", 56, 50);
-    const pillWidth = 720;
-    parts.push(
-      rect(middle - pillWidth / 2, y + 6, pillWidth, 110, 55, 'opacity=".13"'),
-      rect(middle - pillWidth / 2, y, pillWidth, 110, 55, `fill="${RED}"`),
-      text(
-        middle,
-        y + 74,
-        52,
-        SITE_NAME,
-        `fill="${WHITE}" text-anchor="middle"`,
-      ),
-    );
-    y += 110;
+    // Links in a reel can't be tapped, so it points to the profile's.
+    const link = `<tspan fill="${RED}">link in bio</tspan>`;
+    if (scene.explanation) {
+      line(`New clue daily: ${link}`, 56, 20);
+    } else {
+      line("Solve it, with hints, at the", 56, 76);
+      line(link, 64, 20);
+    }
   }
 
   const defs = `<defs>${tiles?.defs ?? ""}</defs>`;
@@ -564,7 +557,7 @@ function caption(clue, reveal) {
     "",
     reveal
       ? "The answer is at the end, so pause now if you want to solve it first."
-      : "Think you've got it? Check your answer, with three hints if you're stuck, at cryptic.jeremyy.dev.",
+      : "Think you've got it? Check your answer, with three hints if you're stuck, at the link in bio.",
     "A new cryptic clue with a local twist every day at 8am.",
     "",
     "#crypticclue #cryptic #crypticcrossword #wordplay #puzzle #singapore #singlish #sgpuzzle",
