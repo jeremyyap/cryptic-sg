@@ -242,6 +242,32 @@ a {
   &:has(.react-simple-keyboard) {
     padding-bottom: calc(190px + env(safe-area-inset-bottom));
   }
+
+  /* Phones spread out what's below the answer over the height that's left, up
+     to a limit. Long clues fill it by themselves. */
+  @media (max-width: 480px) {
+    --header: 142px;
+    --below: calc(190px + env(safe-area-inset-bottom));
+    --spread: 385px;
+
+    &:has(> .hints, > .solved) {
+      box-sizing: content-box;
+      width: calc(100% - 40px);
+      min-height: min(var(--spread), 100dvh - var(--header) - var(--below));
+    }
+    &:has(> .solved) {
+      --below: calc(76px + env(safe-area-inset-bottom));
+      --spread: 500px;
+    }
+    > .actions,
+    > .message,
+    > .hints {
+      margin-top: auto;
+    }
+    @media (max-height: 720px) {
+      --header: 90px;
+    }
+  }
 }
 
 .date {
@@ -271,6 +297,16 @@ a {
   @media (max-width: 480px) {
     font-size: clamp(22px, 6.8vw, 40px);
 
+    /* These two stay put when the clue is solved, so their space is fixed. */
+    &:not(.long) {
+      @media (min-height: 660px) {
+        margin-top: 8px;
+
+        + div > .answer {
+          margin-top: 34px;
+        }
+      }
+    }
     &.long {
       font-size: clamp(20px, 5.8vw, 40px);
     }
@@ -825,6 +861,8 @@ a {
     gap: 8px;
     width: 100%;
     margin-top: 0;
+    flex-grow: 1;
+    align-content: space-evenly;
   }
 
   h2 {
