@@ -1,3 +1,5 @@
+import { DailySwitch } from "@jeremyyap/shared/web/DailySwitch";
+import { markSolvedToday } from "@jeremyyap/shared/web/solvedToday";
 import { format, parseISO } from "date-fns";
 import { useEffect, useEffectEvent, useState } from "react";
 import {
@@ -113,6 +115,12 @@ export default function Game({
       saveProgress(clue.date, progress);
     }
   }, [isDaily, clue.date, progress, loaded]);
+
+  useEffect(() => {
+    if (isDaily && solved) {
+      markSolvedToday("cryptic", clue.date);
+    }
+  }, [isDaily, solved, clue.date]);
 
   const setLetter = (index: number, letter: string) => {
     setIsWrong(false);
@@ -422,6 +430,11 @@ export default function Game({
             />
           )}
         </>
+      )}
+      {isDaily && solved && (
+        <div className="daily-switch-bar">
+          <DailySwitch current="cryptic" />
+        </div>
       )}
     </>
   );
