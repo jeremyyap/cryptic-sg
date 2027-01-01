@@ -1,8 +1,9 @@
 # --- Instagram reels -------------------------------------------------------------
 # .github/workflows/reel.yml posts each day's reel. It signs in with this role,
 # which can only read the reels' music from the queue, put reels where
-# Instagram can fetch them, at /reels/, and read and renew the Instagram token. The workflow runs in the "instagram"
-# environment, the only one that can assume it.
+# Instagram can fetch them, at /reels/, and read the Instagram token. The
+# workflow runs in the "instagram" environment, the only one that can assume
+# it.
 
 locals {
   # GitHub's name for this repository, with IDs (jeremyyap/xword-sg,
@@ -64,7 +65,7 @@ resource "aws_iam_role_policy" "github_reels" {
       {
         # SSM's own key encrypts it, which any role here may use through SSM.
         Effect   = "Allow"
-        Action   = ["ssm:GetParameter", "ssm:PutParameter"]
+        Action   = "ssm:GetParameter"
         Resource = "arn:aws:ssm:ap-southeast-1:${data.aws_caller_identity.current.account_id}:parameter${local.instagram_token_parameter}"
       },
     ]

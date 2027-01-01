@@ -108,6 +108,8 @@ jobs:
         env:
           DATE: ${{ steps.clue.outputs.date }}
           DRY_RUN: ${{ inputs.dry_run && '--dry-run' || '' }}
+          # Only needed if the token can post to more than one account.
+          IG_USERNAME: ${{ vars.INSTAGRAM_USERNAME }}
         run: |
           token=$(aws ssm get-parameter --name "$TOKEN_PARAMETER" \
             --with-decryption --query Parameter.Value --output text)
@@ -118,13 +120,3 @@ jobs:
             --cover "$SITE/reels/$DATE.jpg" \
             --caption reel/caption.txt \
             --audio-name "Cryptic SG"
-
-          # A token lasts 60 days, and each run renews it. If renewing fails,
-          # the old one still works, so this only warns.
-          if node scripts/post-reel.mjs --refresh-token "$RUNNER_TEMP/token"; then
-            aws ssm put-parameter --name "$TOKEN_PARAMETER" --type SecureString \
-              --overwrite --value "file://$RUNNER_TEMP/token" > /dev/null
-          else
-            echo "::warning::The Instagram token wasn't renewed."
-          fi
-          rm -f "$RUNNER_TEMP/token"

@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Posts a reel to Instagram, through the Instagram API with Instagram Login.
+// Posts a reel to Instagram, through the Instagram API with Unified Login,
+// with a token from the Meta app's dashboard (README, "Posting reels").
 // .github/workflows/reel.yml runs it each morning, after scripts/reel.mjs.
 //
 //   IG_ACCESS_TOKEN=... node scripts/post-reel.mjs \
@@ -10,16 +11,14 @@
 // Instagram fetches the video and cover itself, so they must be public. A
 // reel whose caption starts like one already posted isn't posted again, so
 // running it twice is harmless. --dry-run checks the token and stops there.
-//
-//   IG_ACCESS_TOKEN=... node scripts/post-reel.mjs --refresh-token FILE
-//
-// writes a renewed token, good for 60 days, to FILE. Instagram renews a token
-// only once it's a day old.
+// With more than one Instagram account on the token, IG_USERNAME picks one.
 
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { parseArgs } from "node:util";
 
-const API = `https://graph.instagram.com/${process.env.IG_API_VERSION ?? "v25.0"}`;
+const API = `https://graph.facebook.com/${process.env.IG_API_VERSION ?? "v26.0"}`;
+// Meta's code for a token that has expired or been revoked.
+const BAD_TOKEN = 190;
 // Instagram suggests checking a container about once a minute, for up to
 // five minutes.
 const CHECK_EVERY = 20_000;
@@ -36,6 +35,11 @@ async function call(method, path, params, token) {
       : await fetch(url, { method, body });
   const data = await response.json().catch(() => ({}));
   if (!response.ok || data.error) {
+    if (data.error?.code === BAD_TOKEN) {
+      throw new Error(
+        'The Instagram token has expired or was revoked: make a new one (README, "Posting reels").',
+      );
+    }
     // Never the token: Instagram's errors don't repeat it.
     throw new Error(
       `Instagram ${method} ${path}: ${data.error?.message ?? `HTTP ${response.status}`}`,
@@ -44,29 +48,27 @@ async function call(method, path, params, token) {
   return data;
 }
 
-async function refreshToken(token, file) {
-  const url = new URL("https://graph.instagram.com/refresh_access_token");
-  url.search = new URLSearchParams({
-    grant_type: "ig_refresh_token",
-    access_token: token,
-  });
-  const response = await fetch(url);
-  const data = await response.json().catch(() => ({}));
-  if (!response.ok || !data.access_token) {
+async function post({ video, cover, caption, dryRun, audioName }, token) {
+  // The Instagram accounts that the token may post to.
+  const { data: accounts = [] } = await call(
+    "GET",
+    "/me/assigned_instagram_accounts",
+    { fields: "id,username" },
+    token,
+  );
+  const wanted = process.env.IG_USERNAME;
+  const account = wanted
+    ? accounts.find((a) => a.username === wanted)
+    : accounts.length === 1
+      ? accounts[0]
+      : null;
+  if (!account) {
+    const names = accounts.map((a) => `@${a.username}`).join(", ") || "none";
     throw new Error(
-      `Instagram didn't renew the token: ${data.error?.message ?? `HTTP ${response.status}`}`,
+      `Set IG_USERNAME to the account to post to. The token has: ${names}.`,
     );
   }
-  // Hides it in GitHub Actions' logs.
-  if (process.env.GITHUB_ACTIONS)
-    console.log(`::add-mask::${data.access_token}`);
-  await writeFile(file, data.access_token, { mode: 0o600 });
-  const days = Math.round(data.expires_in / 86400);
-  console.log(`Renewed the Instagram token, for ${days} days.`);
-}
-
-async function post({ video, cover, caption, dryRun, audioName }, token) {
-  const me = await call("GET", "/me", { fields: "user_id,username" }, token);
+  const me = { user_id: account.id, username: account.username };
   console.log(`Posting as @${me.username}.`);
 
   // The caption's first line names the clue's date.
@@ -140,16 +142,11 @@ async function main() {
       caption: { type: "string" },
       "audio-name": { type: "string" },
       "dry-run": { type: "boolean", default: false },
-      "refresh-token": { type: "string" },
     },
   });
   const token = process.env.IG_ACCESS_TOKEN;
   if (!token) throw new Error("Set IG_ACCESS_TOKEN.");
 
-  if (values["refresh-token"]) {
-    await refreshToken(token, values["refresh-token"]);
-    return;
-  }
   if (!values.video || !values.caption) {
     throw new Error(
       "Usage: node scripts/post-reel.mjs --video URL [--cover URL] --caption FILE [--audio-name NAME] [--dry-run]",

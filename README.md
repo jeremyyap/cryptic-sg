@@ -99,20 +99,25 @@ with the answer hidden. It makes the reel, puts it and its cover at
 (they're removed after 7 days), then posts it with the caption through the
 Instagram API (`scripts/post-reel.mjs`). On a day with no new clue it posts
 nothing, and it never posts a clue twice. The Instagram token is kept in
-AWS, in the SSM parameter `/cryptic/instagram-token`, and each run renews it,
-so it never runs out while reels go out at least every 60 days. The AWS role
-it uses is in `terraform/reels.tf`.
+AWS, in the SSM parameter `/cryptic/instagram-token`. If it runs out, the
+workflow fails and says so: make a new one (steps 3 and 4) and save it over
+the old one, with `--overwrite`. The AWS role it uses is in
+`terraform/reels.tf`.
 
 To set it up, once:
 
 1. In Instagram, switch Cryptic SG's account to a professional one (Creator
    or Business): Settings, then Account type and tools.
-2. At developers.facebook.com, create an app with the Instagram use case (API
-   setup with Instagram login). Add the account under App roles as an
-   Instagram tester, and accept the invite in Instagram. While the app is in
-   development mode, it needs no review to post to its own testers' accounts.
-3. In the app's API setup, generate a token for the account, with
-   `instagram_business_basic` and `instagram_business_content_publish`.
+2. At developers.facebook.com, create an app with the Instagram use case,
+   owned by a business portfolio, and choose "API setup with Unified Login".
+   Leave it in development mode: it needs no review to post to its own
+   testers' accounts.
+3. Under "Generate access tokens", choose "Add account" and invite the
+   account as an Instagram tester. Accept the invite on Instagram's website,
+   under Settings, Website permissions, Apps and websites, Tester invites.
+   Then choose "Generate token", with `instagram_basic` and
+   `instagram_content_publish`. It's shown only once, so copy it straight
+   away. The configuration preview shows when it expires.
 4. Save the token in a file and keep it out of your shell's history:
    `aws ssm put-parameter --region ap-southeast-1 --name /cryptic/instagram-token --type SecureString --value file://token.txt`,
    then delete the file.
