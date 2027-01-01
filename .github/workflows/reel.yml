@@ -32,6 +32,7 @@ env:
   AWS_ROLE_ARN: arn:aws:iam::511953983179:role/cryptic_github_reels
   SITE: https://cryptic.jeremyy.dev
   BUCKET: cryptic.jeremyy.dev
+  QUEUE: queue.cryptic.jeremyy.dev
   TOKEN_PARAMETER: /cryptic/instagram-token
 
 jobs:
@@ -73,6 +74,12 @@ jobs:
           cache: npm
           cache-dependency-path: lambda/package-lock.json
 
+      - if: steps.clue.outputs.date
+        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
+        with:
+          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          aws-region: ${{ env.AWS_REGION }}
+
       - name: Make the reel
         if: steps.clue.outputs.date
         env:
@@ -81,14 +88,9 @@ jobs:
           sudo apt-get update -qq
           sudo apt-get install -y -qq ffmpeg > /dev/null
           npm ci --omit=dev --prefix lambda
+          aws s3 sync "s3://$QUEUE/music/" music/ --exclude "*" --include "*.mp3" --only-show-errors
           node scripts/reel.mjs "$DATE" --out reel
           ffmpeg -loglevel error -i reel/cover.png -q:v 2 reel/cover.jpg
-
-      - if: steps.clue.outputs.date
-        uses: aws-actions/configure-aws-credentials@dc15517bef6b1d2dbba9c6871a971c61ecfbc08e # v6.3.2
-        with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
-          aws-region: ${{ env.AWS_REGION }}
 
       - name: Put it where Instagram can fetch it
         if: steps.clue.outputs.date
@@ -114,7 +116,8 @@ jobs:
           node scripts/post-reel.mjs $DRY_RUN \
             --video "$SITE/reels/$DATE.mp4" \
             --cover "$SITE/reels/$DATE.jpg" \
-            --caption reel/caption.txt
+            --caption reel/caption.txt \
+            --audio-name "Cryptic SG"
 
           # A token lasts 60 days, and each run renews it. If renewing fails,
           # the old one still works, so this only warns.

@@ -5,7 +5,7 @@
 //   IG_ACCESS_TOKEN=... node scripts/post-reel.mjs \
 //     --video https://cryptic.jeremyy.dev/reels/2027-01-01.mp4 \
 //     --cover https://cryptic.jeremyy.dev/reels/2027-01-01.jpg \
-//     --caption reels/2027-01-01/caption.txt
+//     --caption reels/2027-01-01/caption.txt --audio-name "Cryptic SG"
 //
 // Instagram fetches the video and cover itself, so they must be public. A
 // reel whose caption starts like one already posted isn't posted again, so
@@ -65,7 +65,7 @@ async function refreshToken(token, file) {
   console.log(`Renewed the Instagram token, for ${days} days.`);
 }
 
-async function post({ video, cover, caption, dryRun }, token) {
+async function post({ video, cover, caption, dryRun, audioName }, token) {
   const me = await call("GET", "/me", { fields: "user_id,username" }, token);
   console.log(`Posting as @${me.username}.`);
 
@@ -96,6 +96,8 @@ async function post({ video, cover, caption, dryRun }, token) {
       ...(cover ? { cover_url: cover } : {}),
       caption,
       share_to_feed: "true",
+      // What Instagram calls the reel's sound, which is its own.
+      ...(audioName ? { audio_name: audioName } : {}),
     },
     token,
   );
@@ -136,6 +138,7 @@ async function main() {
       video: { type: "string" },
       cover: { type: "string" },
       caption: { type: "string" },
+      "audio-name": { type: "string" },
       "dry-run": { type: "boolean", default: false },
       "refresh-token": { type: "string" },
     },
@@ -149,7 +152,7 @@ async function main() {
   }
   if (!values.video || !values.caption) {
     throw new Error(
-      "Usage: node scripts/post-reel.mjs --video URL [--cover URL] --caption FILE [--dry-run]",
+      "Usage: node scripts/post-reel.mjs --video URL [--cover URL] --caption FILE [--audio-name NAME] [--dry-run]",
     );
   }
   await post(
@@ -158,6 +161,7 @@ async function main() {
       cover: values.cover,
       caption: (await readFile(values.caption, "utf8")).trim(),
       dryRun: values["dry-run"],
+      audioName: values["audio-name"],
     },
     token,
   );

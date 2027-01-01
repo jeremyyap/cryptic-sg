@@ -1,7 +1,7 @@
 # --- Instagram reels -------------------------------------------------------------
 # .github/workflows/reel.yml posts each day's reel. It signs in with this role,
-# which can only put reels where Instagram can fetch them, at /reels/, and
-# read and renew the Instagram token. The workflow runs in the "instagram"
+# which can only read the reels' music from the queue, put reels where
+# Instagram can fetch them, at /reels/, and read and renew the Instagram token. The workflow runs in the "instagram"
 # environment, the only one that can assume it.
 
 locals {
@@ -48,6 +48,18 @@ resource "aws_iam_role_policy" "github_reels" {
         Effect   = "Allow"
         Action   = "s3:PutObject"
         Resource = "${aws_s3_bucket.site.arn}/reels/*"
+      },
+      {
+        # The tracks can't be in git (README, "Music").
+        Effect    = "Allow"
+        Action    = "s3:ListBucket"
+        Resource  = aws_s3_bucket.queue.arn
+        Condition = { StringLike = { "s3:prefix" = "music/*" } }
+      },
+      {
+        Effect   = "Allow"
+        Action   = "s3:GetObject"
+        Resource = "${aws_s3_bucket.queue.arn}/music/*"
       },
       {
         # SSM's own key encrypts it, which any role here may use through SSM.

@@ -11,10 +11,17 @@
 // else public/cryptics/, else the live site, which only has published clues.
 
 import { execFile, spawn } from "node:child_process";
-import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+import {
+  mkdir,
+  mkdtemp,
+  readdir,
+  readFile,
+  rm,
+  writeFile,
+} from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { join } from "node:path";
+import { basename, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { parseArgs, promisify } from "node:util";
 import {
@@ -64,7 +71,32 @@ const RED = LABELS.red.fill;
 
 // --- The clue ----------------------------------------------------------------
 
-const USAGE = `Usage: npm run reel -- <yyyy-MM-dd | latest> [--reveal] [--countdown <seconds>] [--file <clue.json>] [--out <folder>]`;
+const USAGE = `Usage: npm run reel -- <yyyy-MM-dd | latest> [--reveal] [--countdown <seconds>] [--file <clue.json>] [--music <track.mp3 | none>] [--out <folder>]`;
+
+// The music, one track a reel, from music/ (README, "Music").
+const MUSIC = new URL("music/", ROOT);
+const FADE_IN = 0.5;
+const FADE_OUT = 1.5;
+const VOLUME = 0.8;
+
+// The track for a clue: chosen by the date, so a clue's reel always has the
+// same one, and the tracks take turns from day to day.
+async function chooseTrack(date, choice) {
+  if (choice === "none") return null;
+  if (choice) {
+    if (!existsSync(choice)) throw new Error(`No music at ${choice}.`);
+    return choice;
+  }
+  const tracks = existsSync(MUSIC)
+    ? (await readdir(MUSIC)).filter((name) => name.endsWith(".mp3")).sort()
+    : [];
+  if (tracks.length === 0) {
+    console.warn("No tracks in music/, so the reel is silent.");
+    return null;
+  }
+  const day = Math.floor(Date.parse(`${date}T00:00:00Z`) / 86_400_000);
+  return fileURLToPath(new URL(tracks[day % tracks.length], MUSIC));
+}
 
 async function fetchText(url) {
   const response = await fetch(url);
@@ -613,6 +645,7 @@ async function main() {
       countdown: { type: "string", default: "10" },
       file: { type: "string" },
       out: { type: "string" },
+      music: { type: "string" },
       help: { type: "boolean", short: "h" },
     },
   });
@@ -644,6 +677,7 @@ async function main() {
     "utf8",
   );
   const list = scenes(clue, { reveal: values.reveal, countdown });
+  const track = await chooseTrack(clue.date, values.music);
 
   // A long clue, and its tiles, are set smaller until every scene is clear
   // of the caption.
@@ -698,8 +732,6 @@ async function main() {
     await writeFile(listFile, entries.join("\n") + "\n");
 
     const video = join(out, "reel.mp4");
-    // Silent audio, since some apps refuse a video without any; add music
-    // in Instagram.
     const ffmpeg = spawn(
       "ffmpeg",
       [
@@ -722,18 +754,27 @@ async function main() {
         "0",
         "-i",
         listFile,
-        "-f",
-        "lavfi",
-        "-i",
-        "anullsrc=channel_layout=stereo:sample_rate=44100",
+        // The music, or silence, since some apps refuse a video with no
+        // sound at all.
+        ...(track
+          ? ["-i", track]
+          : [
+              "-f",
+              "lavfi",
+              "-i",
+              "anullsrc=channel_layout=stereo:sample_rate=48000",
+            ]),
         "-filter_complex",
         `[0:v]pad=${WIDTH}:${HEIGHT}:0:0:color=0x${CANVAS.slice(1)}[bg];` +
           `[1:v]fps=${FPS}[fg];` +
-          `[bg][fg]overlay=0:0:shortest=1,format=yuv420p[v]`,
+          `[bg][fg]overlay=0:0:shortest=1,format=yuv420p[v];` +
+          `[2:a]atrim=0:${seconds},asetpts=N/SR/TB,volume=${VOLUME},` +
+          `afade=t=in:d=${FADE_IN},afade=t=out:st=${seconds - FADE_OUT}:d=${FADE_OUT},` +
+          `aresample=48000[a]`,
         "-map",
         "[v]",
         "-map",
-        "2:a",
+        "[a]",
         "-c:v",
         "libx264",
         "-preset",
@@ -772,7 +813,7 @@ async function main() {
     await writeFile(join(out, "cover.png"), draw({ cover: true }));
     await writeFile(join(out, "caption.txt"), caption(clue, values.reveal));
     console.log(
-      `${video} (${seconds.toFixed(1)}s${values.reveal ? ", answer shown" : ", answer hidden"}), cover.png and caption.txt`,
+      `${video} (${seconds.toFixed(1)}s, answer ${values.reveal ? "shown" : "hidden"}, ${track ? basename(track) : "no music"}), cover.png and caption.txt`,
     );
   } finally {
     await rm(frames, { recursive: true, force: true });

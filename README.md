@@ -65,8 +65,7 @@ jeremyyap.github.io repo.
 ## Instagram reels
 
 `npm run reel -- YYYY-MM-DD` makes a reel of a clue in `reels/YYYY-MM-DD/`:
-`reel.mp4` (1080×1920, 30 fps, with a silent sound track to add music to in
-Instagram), `cover.png` and `caption.txt`. It needs ffmpeg and
+`reel.mp4` (1080×1920, 30 fps, with music), `cover.png` and `caption.txt`. It needs ffmpeg and
 `npm install --prefix lambda`, since it draws with the share picture's code.
 
 The reel shows the clue with empty tiles and a 10-second countdown, then
@@ -80,6 +79,17 @@ The clue comes from `--file` (one clue, or a list of them, for queued clues),
 else `public/cryptics/`, else the live site, which only has published clues.
 `latest` in place of a date takes the newest. Everything is kept clear of the
 parts of a reel that Instagram covers, and a long clue is set smaller to fit.
+
+### Music
+
+Each reel has one of the tracks in `music/`, faded in and out. The clue's
+date picks it, so the tracks take turns and a clue's reel always gets the same
+one; `--music path/to/track.mp3` picks one, and `--music none` leaves the reel
+silent. The tracks aren't in git, since their free licence doesn't allow
+sharing the files themselves. They're kept in the queue bucket, under
+`music/`, where the posting workflow gets them. To add one, put it in both:
+`aws s3 cp track.mp3 s3://queue.cryptic.jeremyy.dev/music/`. Keep the same file
+names in both places, so that a clue gets the same track here as on Instagram.
 
 ### Posting reels
 
@@ -106,7 +116,8 @@ To set it up, once:
 4. Save the token in a file and keep it out of your shell's history:
    `aws ssm put-parameter --region ap-southeast-1 --name /cryptic/instagram-token --type SecureString --value file://token.txt`,
    then delete the file.
-5. Deploy, so that the role exists.
+5. Deploy, so that the role exists, and put the tracks in the queue bucket:
+   `aws s3 cp music/ s3://queue.cryptic.jeremyy.dev/music/ --recursive`.
 6. In this repository's settings, add the environment `instagram`, limited to
    the `main` branch, and the Actions variable `INSTAGRAM_POSTING` set to `on`.
 7. Try it from the Actions tab: run "Post the reel" with "dry run" ticked. It
