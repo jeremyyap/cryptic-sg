@@ -81,7 +81,11 @@ export function createPageHandler({ store, siteUrl }) {
     let html = await store.get("site", "index.html");
     if (clue) {
       html = html
-        .replace(/<meta\s+property="og:(title|description)"[^>]*>\s*/g, "")
+        // The home page's own preview, apart from og:type.
+        .replace(
+          /<meta\s+(property="og:(?!type")|name="twitter:)[^>]*>\s*/g,
+          "",
+        )
         .replace("</head>", () => `${previewTags(clue, siteUrl)}\n</head>`);
     }
     return reply(200, "text/html; charset=utf-8", html, 60);

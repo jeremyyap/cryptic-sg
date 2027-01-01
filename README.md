@@ -56,7 +56,8 @@ which other projects use too.
   browser's copy, for shared computers.
 - **Shared links:** each clue has its own page, `/YYYY-MM-DD`, so that chat apps
   can show the clue on that day's tiles. A Lambda adds the preview tags to
-  `index.html` and draws the picture, `/YYYY-MM-DD.png`.
+  `index.html` and draws the picture, `/YYYY-MM-DD.png`. The home
+  page's picture is `public/link-preview.png`.
 
 Everything is on AWS, in `terraform/`. The site's DNS records are in the
 jeremyyap.github.io repo.

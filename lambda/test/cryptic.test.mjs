@@ -1,3 +1,4 @@
+import { readFile } from "node:fs/promises";
 import assert from "node:assert/strict";
 import { test } from "node:test";
 import { createHandler } from "../app.mjs";
@@ -280,6 +281,29 @@ test("a clue's page has its preview", async () => {
   // A clue that isn't out: the plain page, and no picture.
   assert.equal((await get("/2027-01-11")).body, site["index.html"]);
   assert.equal((await get("/2027-01-11.png")).statusCode, 404);
+});
+
+test("a clue's page drops the home page's preview", async () => {
+  const index = await readFile(
+    new URL("../../index.html", import.meta.url),
+    "utf8",
+  );
+  const site = { ...files("2027-01-10"), "index.html": index };
+  const page = createPageHandler({
+    store: { get: async (_, k) => site[k] ?? null },
+    siteUrl: "https://example.com",
+  });
+  assert.match(index, /link-preview\.png/);
+
+  const { body } = await page({ rawPath: "/2027-01-10" });
+  assert.doesNotMatch(body, /link-preview\.png/);
+  const names = [
+    ...body.matchAll(/(?:property|name)="((?:og|twitter):[^"]+)"/g),
+  ]
+    .map(([, name]) => name)
+    .sort();
+  assert.deepEqual(names, [...new Set(names)]);
+  assert.ok(names.includes("og:type"));
 });
 
 test("lines of the picture are few and even", () => {
