@@ -33,6 +33,8 @@ type Props = {
   clue: Clue;
   // The editor's preview: nothing is saved or shared.
   preview?: boolean;
+  hidePunctuation?: boolean;
+  onTogglePunctuation?: () => void;
   // The clue is this tutorial's: it's explained, and its answer isn't saved.
   tutorial?: Tutorial;
 };
@@ -65,7 +67,13 @@ const isElsewhere = (target: EventTarget | null) =>
   (target instanceof HTMLElement &&
     target.closest("input, textarea, select") !== null);
 
-export default function Game({ clue, preview = false, tutorial }: Props) {
+export default function Game({
+  clue,
+  preview = false,
+  hidePunctuation = false,
+  onTogglePunctuation,
+  tutorial,
+}: Props) {
   const isDaily = !preview && !tutorial;
   const solution = answerLetters(clue.answer);
   const [progress, setProgress] = useState(() => {
@@ -90,7 +98,6 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   const [isPicking, setIsPicking] = useState(false);
   const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
-  const [hidePunctuation, setHidePunctuation] = useState(false);
   const [isMixing, setIsMixing] = useState(false);
   // Kept here so that closing the anagram helper doesn't clear it.
   const [mix, setMix] = useState<MixLetter[]>([]);
@@ -269,13 +276,11 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
     <>
       {tutorial && <TutorialLinks />}
       {isDaily && (
-        <p className="quiet date">
+        // On phones, all of this is in the menu.
+        <p className="quiet date wide-only">
           {format(parseISO(clue.date), "EEEE, d MMMM")}
           {hasPunctuation(clue.clue) && (
-            <button
-              type="button"
-              onClick={() => setHidePunctuation(!hidePunctuation)}
-            >
+            <button type="button" onClick={onTogglePunctuation}>
               {hidePunctuation ? "Show punctuation" : "Hide punctuation"}
             </button>
           )}
@@ -316,7 +321,9 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
                   </>
                 )}
               </p>
-              <LoginLink />
+              <div className="wide-only">
+                <LoginLink />
+              </div>
               <Feedback date={clue.date} solve={{ hints: hintCount(hints) }} />
             </>
           )}

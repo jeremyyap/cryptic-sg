@@ -88,6 +88,13 @@ a {
   }
 }
 
+/* On phones, the menu has these instead. */
+.wide-only {
+  @media (max-width: 480px) {
+    display: none;
+  }
+}
+
 .visually-hidden {
   position: absolute;
   width: 1px;
@@ -1064,13 +1071,14 @@ a {
   text-underline-offset: 3px;
 }
 
-/* Above the past clues. */
+/* Below the menu. */
 .modal .account {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   gap: 0 12px;
-  margin: -8px 0 8px;
+  margin-top: 8px;
+  padding: 0 14px;
 }
 .modal .account,
 .solved {
@@ -1078,6 +1086,38 @@ a {
     min-height: 44px;
     color: var(--blue-text);
     font-weight: 700;
+  }
+}
+
+.menu {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+
+  button,
+  a {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 14px;
+    border-radius: 12px;
+    color: inherit;
+    font-weight: 600;
+    text-align: left;
+    text-decoration: none;
+
+    &:hover {
+      background: var(--canvas);
+    }
+  }
+  span {
+    flex: 1;
+  }
+  svg {
+    flex: none;
+    color: var(--blue-text);
   }
 }
 

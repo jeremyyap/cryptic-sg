@@ -1,5 +1,6 @@
 import { useAuth0 } from "@auth0/auth0-react";
-import { IconCalendarEvent, IconQuestionMark } from "@tabler/icons-react";
+import { IconMenu2, IconQuestionMark } from "@tabler/icons-react";
+import { format, parseISO } from "date-fns";
 import {
   useEffect,
   useState,
@@ -10,10 +11,11 @@ import type { Clue } from "../lambda/clue.mjs";
 import { buttonColour, signColour, tilePath } from "../lambda/tiles.mjs";
 import Modal from "./Modal";
 import Archive from "./Archive";
-import Account from "./Account";
 import Game from "./Game";
 import HowToPlay from "./HowToPlay";
+import Menu from "./Menu";
 import { countAccountChanges, onProgressChange } from "./progress";
+import { hasPunctuation } from "./punctuation";
 import { HOW_TO_PLAY, TUTORIALS, tutorialLink } from "./tutorials";
 import useHash from "./useHash";
 import useSync from "./useSync";
@@ -42,7 +44,10 @@ function PlayerPage() {
   const [state, setState] = useState<State>("loading");
   // The address had a date without a clue, so the latest one is showing.
   const [isDateUnknown, setIsDateUnknown] = useState(false);
+  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const [isArchiveOpen, setIsArchiveOpen] = useState(false);
+  // The clue whose punctuation the player has hidden, by its date.
+  const [unpunctuated, setUnpunctuated] = useState<string | null>(null);
   const [hash, setHash] = useHash();
   const tutorial = TUTORIALS.find((t) => tutorialLink(t) === hash);
   const isLearning = hash.startsWith(HOW_TO_PLAY);
@@ -92,6 +97,10 @@ function PlayerPage() {
 
   const clue = typeof state === "object" ? state.clue : null;
 
+  const hidePunctuation = clue !== null && clue.date === unpunctuated;
+  const togglePunctuation = () =>
+    setUnpunctuated(hidePunctuation ? null : (clue?.date ?? null));
+
   // Changes when the player's account has newer progress on this clue.
   const accountChanges = useSyncExternalStore(onProgressChange, () =>
     countAccountChanges(clue?.date ?? ""),
@@ -136,10 +145,10 @@ function PlayerPage() {
           type="button"
           className="round-button"
           data-colour={buttonColour(tileDate)}
-          aria-label="Past clues"
-          onClick={() => setIsArchiveOpen(true)}
+          aria-label="Menu"
+          onClick={() => setIsMenuOpen(true)}
         >
-          <IconCalendarEvent size={24} />
+          <IconMenu2 size={24} />
         </button>
       </header>
       <main className="game">
@@ -154,7 +163,12 @@ function PlayerPage() {
           isLearning && <HowToPlay />
         )}
         {clue && !isLearning && (
-          <Game key={`${clue.date} ${accountChanges}`} clue={clue} />
+          <Game
+            key={`${clue.date} ${accountChanges}`}
+            clue={clue}
+            hidePunctuation={hidePunctuation}
+            onTogglePunctuation={togglePunctuation}
+          />
         )}
         {state === "none" && !isLearning && (
           <div className="coming-soon">
@@ -172,10 +186,36 @@ function PlayerPage() {
           </p>
         )}
       </main>
+      {isMenuOpen && (
+        <Modal onHide={() => setIsMenuOpen(false)}>
+          <h2>
+            {clue && !isLearning
+              ? format(parseISO(clue.date), "EEEE, d MMMM")
+              : "Menu"}
+          </h2>
+          <Menu
+            sync={sync}
+            onOpenArchive={() => {
+              setIsMenuOpen(false);
+              setIsArchiveOpen(true);
+            }}
+            punctuation={
+              clue && !isLearning && hasPunctuation(clue.clue)
+                ? {
+                    isHidden: hidePunctuation,
+                    onToggle: () => {
+                      togglePunctuation();
+                      setIsMenuOpen(false);
+                    },
+                  }
+                : undefined
+            }
+          />
+        </Modal>
+      )}
       {isArchiveOpen && (
         <Modal onHide={() => setIsArchiveOpen(false)}>
           <h2>Past clues</h2>
-          <Account {...sync} />
           <Archive current={clue?.date} onSelect={open} />
         </Modal>
       )}
