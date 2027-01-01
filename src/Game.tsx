@@ -303,7 +303,14 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
               <button type="button" className="main-button" onClick={share}>
                 Share
               </button>
-              <p className="quiet">{notice || "New clues come out at 8am."}</p>
+              <p className="quiet">
+                {notice || (
+                  <>
+                    New clues at 8am. Until then, try{" "}
+                    <a href="https://xword.jeremyy.dev">Xword SG</a>.
+                  </>
+                )}
+              </p>
               <LoginLink />
               <Feedback date={clue.date} solve={{ hints: hintCount(hints) }} />
             </>
