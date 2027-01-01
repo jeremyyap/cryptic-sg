@@ -44,18 +44,8 @@ const hintsText = (hints: Hints) => {
     : `${count} ${count === 1 ? "hint" : "hints"}`;
 };
 
-// What to say about the hints used so far.
-function hintNotes(clue: Clue, hints: Hints): string {
-  const notes: string[] = [];
-  const isLit = clue.definitions[0].length === clueWords(clue.clue).length;
-  if (hints.definition && isLit) {
-    notes.push("The whole clue is the definition.");
-  }
-  if (hints.indicators) {
-    notes.push(clue.indicatorNote || defaultIndicatorNote(clue));
-  }
-  return notes.join(" ");
-}
+const isLit = ({ clue, definitions }: Clue) =>
+  definitions[0].length === clueWords(clue).length;
 
 function defaultIndicatorNote({ definitions, indicators }: Clue): string {
   if (definitions.length === 2) {
@@ -98,6 +88,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   );
   // Waiting for the player to pick which letter to reveal.
   const [isPicking, setIsPicking] = useState(false);
+  const [isNoteOpen, setIsNoteOpen] = useState(false);
   const [isWrong, setIsWrong] = useState(false);
   const [hidePunctuation, setHidePunctuation] = useState(false);
   const [isMixing, setIsMixing] = useState(false);
@@ -107,7 +98,6 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
   const hasTouchScreen = useMediaQuery("(pointer: coarse)");
   const isFull = letters.every(Boolean);
   const [isNew] = useState(isNewPlayer);
-  const notes = hintNotes(clue, hints);
 
   useEffect(() => {
     // Only the player's changes. Saving what was just loaded could undo
@@ -201,6 +191,7 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
     const button = e.target instanceof Element && e.target.closest("button, a");
     if (e.key === "Escape") {
       setIsPicking(false);
+      setIsNoteOpen(false);
     } else if (e.key === "ArrowLeft") {
       move(-1);
     } else if (e.key === "ArrowRight") {
@@ -230,6 +221,20 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
     document.addEventListener("keydown", listener);
     return () => document.removeEventListener("keydown", listener);
   }, []);
+
+  // The note covers the buttons above it, so a tap anywhere else closes it.
+  useEffect(() => {
+    if (!isNoteOpen) {
+      return;
+    }
+    const listener = (e: PointerEvent) => {
+      if (!(e.target instanceof Element && e.target.closest(".hint-blue"))) {
+        setIsNoteOpen(false);
+      }
+    };
+    document.addEventListener("pointerdown", listener);
+    return () => document.removeEventListener("pointerdown", listener);
+  }, [isNoteOpen]);
 
   const share = async () => {
     const squares = [
@@ -345,22 +350,18 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
             </Modal>
           )}
           <div className="message" role="status">
-            {isPicking
-              ? "Pick a tile to reveal its letter."
-              : isWrong
-                ? "Not quite. Try again."
-                : tutorial
-                  ? !isFull && (
-                      <TutorialText tutorial={tutorial} letters={letters} />
-                    )
-                  : notes
-                    ? notes
-                    : isDaily &&
-                      isNew && (
-                        <a href={HOW_TO_PLAY}>
-                          New to cryptics? See how to play
-                        </a>
-                      )}
+            {isWrong
+              ? "Not quite. Try again."
+              : tutorial
+                ? !isFull && (
+                    <TutorialText tutorial={tutorial} letters={letters} />
+                  )
+                : hints.definition && isLit(clue)
+                  ? "The whole clue is the definition."
+                  : isDaily &&
+                    isNew && (
+                      <a href={HOW_TO_PLAY}>New to cryptics? See how to play</a>
+                    )}
           </div>
           <div className="hints" role="group" aria-label="Hints">
             <HintCup
@@ -373,14 +374,32 @@ export default function Game({ clue, preview = false, tutorial }: Props) {
               label="Indicators"
               colour="blue"
               used={hints.indicators}
-              onClick={() => revealHint({ indicators: true })}
+              // A tutorial's text already explains its indicators.
+              note={
+                tutorial
+                  ? undefined
+                  : clue.indicatorNote || defaultIndicatorNote(clue)
+              }
+              isNoteOpen={isNoteOpen}
+              onClick={() => {
+                revealHint({ indicators: true });
+                setIsPicking(false);
+                setIsNoteOpen(!isNoteOpen);
+              }}
+              onCloseNote={() => setIsNoteOpen(false)}
             />
             <HintCup
               label="One letter"
               colour="red"
               used={hints.letters.length === solution.length}
               pressed={isPicking}
-              onClick={() => setIsPicking(!isPicking)}
+              note="Pick a tile to reveal its letter."
+              isNoteOpen={isPicking}
+              onClick={() => {
+                setIsNoteOpen(false);
+                setIsPicking(!isPicking);
+              }}
+              onCloseNote={() => setIsPicking(false)}
             />
           </div>
           {hasTouchScreen && !preview && (

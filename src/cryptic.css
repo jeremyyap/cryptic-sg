@@ -88,6 +88,15 @@ a {
   }
 }
 
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 .quiet {
   color: var(--muted);
   font-size: 15px;
@@ -247,6 +256,13 @@ a {
     text-decoration: underline dotted 3px;
     text-underline-offset: 6px;
   }
+  @media (max-width: 480px) {
+    font-size: clamp(22px, 6.8vw, 40px);
+
+    &.long {
+      font-size: clamp(20px, 5.8vw, 40px);
+    }
+  }
   /* Keeps its space, so no words move. */
   &.hide-punctuation .punctuation {
     visibility: hidden;
@@ -264,8 +280,9 @@ a {
 /* The answer. Tiles shrink so that the longest word fits. */
 .answer {
   --gap: 6px;
+  --largest: 52px;
   --size: min(
-    52px,
+    var(--largest),
     (100vw - 32px - (var(--longest) - 1) * var(--gap)) / var(--longest)
   );
 
@@ -277,6 +294,14 @@ a {
 
   @media (max-width: 480px) {
     --gap: 4px;
+    --largest: 44px;
+
+    .long + div > & {
+      --largest: 38px;
+
+      row-gap: 12px;
+      margin-block: 18px;
+    }
   }
 }
 
@@ -549,6 +574,11 @@ a {
   padding: 5px 0;
   font-weight: 600;
   text-wrap: balance;
+
+  @media (max-width: 480px) {
+    min-height: 30px;
+    padding: 2px 0;
+  }
 }
 
 /* Shown until the first clue is published. */
@@ -636,16 +666,18 @@ a {
   justify-content: center;
   gap: 8px;
   width: 100%;
+
+  @media (max-width: 480px) {
+    gap: 2px;
+    width: calc(100% + 20px);
+  }
 }
 
-.hint {
+.hint-place {
   --colour: var(--yellow);
 
+  position: relative;
   flex: 0 1 106px;
-  padding: 6px 0;
-  border-radius: 14px;
-  font-size: 15px;
-  font-weight: 700;
 
   &.hint-blue {
     --colour: var(--blue);
@@ -653,10 +685,22 @@ a {
   &.hint-red {
     --colour: var(--red);
   }
+  @media (max-width: 480px) {
+    flex: 0 1 auto;
+  }
+}
+
+.hint {
+  width: 100%;
+  padding: 6px 0;
+  border-radius: 14px;
+  font-size: 15px;
+  font-weight: 700;
+
   &[aria-pressed="true"] {
     box-shadow: inset 0 0 0 3px var(--red-text);
   }
-  &:disabled {
+  &.used {
     color: var(--muted);
     font-weight: 500;
   }
@@ -683,6 +727,78 @@ a {
     stroke: var(--colour);
     stroke-width: 5px;
   }
+
+  /* The label goes beside a smaller cup, to leave room for the clue. */
+  @media (max-width: 480px) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+    min-height: 44px;
+    padding: 0 6px;
+    font-size: clamp(13px, 3.8vw, 15px);
+    white-space: nowrap;
+
+    svg {
+      flex: none;
+      width: 28px;
+      height: auto;
+      margin: 0;
+    }
+  }
+}
+
+/* A hint's note, in a bubble pointing at its cup. */
+.hint-note {
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 9px);
+  left: 50%;
+  display: flex;
+  align-items: center;
+  width: max-content;
+  max-width: min(320px, 100vw - 24px);
+  border: 3px solid var(--colour);
+  border-radius: 16px;
+  background: var(--paper);
+  box-shadow: 0 3px 8px var(--shade);
+  font-size: 15px;
+  font-weight: 600;
+  line-height: 1.35;
+  text-align: left;
+  transform: translateX(-50%);
+
+  /* The last cup is near the edge of a phone. */
+  .hint-red & {
+    right: 0;
+    left: auto;
+    transform: none;
+  }
+  p {
+    padding: 8px 0 8px 14px;
+    text-wrap: pretty;
+  }
+  button {
+    flex: none;
+    align-self: stretch;
+    width: 44px;
+    min-height: 44px;
+    font-size: 24px;
+    line-height: 1;
+  }
+}
+.hint-place:has(.hint-note)::after {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  bottom: calc(100% + 3px);
+  left: calc(50% - 7px);
+  width: 14px;
+  height: 14px;
+  border: solid var(--colour);
+  border-width: 0 3px 3px 0;
+  background: var(--paper);
+  transform: rotate(45deg);
 }
 
 .solved {
@@ -690,6 +806,14 @@ a {
   justify-items: center;
   gap: 14px;
   margin-top: 6px;
+
+  /* So that the feedback stays the same width at each step. */
+  @media (max-width: 480px) {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 8px;
+    width: 100%;
+    margin-top: 0;
+  }
 
   h2 {
     font-size: 26px;
@@ -704,6 +828,8 @@ a {
 /* What the player thought, once they've solved it. */
 .feedback {
   display: grid;
+  /* Keeps the comment box inside on the narrowest phones. */
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
   width: min(100%, 440px);
   margin-top: 8px;
@@ -717,6 +843,27 @@ a {
   align-items: center;
   justify-content: space-between;
   gap: 6px 12px;
+}
+/* One for each question, on phones. */
+.feedback-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  border-bottom: 1px solid var(--shade);
+
+  button {
+    min-height: 44px;
+    margin-bottom: -1px;
+    border-bottom: 3px solid transparent;
+    color: var(--muted);
+    font-size: 15px;
+    font-weight: 600;
+
+    &[aria-selected="true"] {
+      border-color: var(--red-text);
+      color: inherit;
+      font-weight: 700;
+    }
+  }
 }
 .feedback-label {
   font-weight: 700;
@@ -793,6 +940,33 @@ a {
 }
 .feedback .quiet {
   font-size: 14px;
+}
+
+@media (max-width: 480px) {
+  .feedback {
+    gap: 8px;
+    margin-top: 0;
+    padding: 0 14px 10px;
+  }
+  /* The ends go beside the numbers: Easy 1 2 3 4 5 Hard. */
+  .feedback .feedback-scale {
+    position: relative;
+
+    .feedback-choices {
+      gap: 4px;
+      margin: 0 40px;
+    }
+    button {
+      min-width: 0;
+    }
+    .feedback-ends {
+      position: absolute;
+      inset: 0;
+      align-items: center;
+      padding: 0;
+      pointer-events: none;
+    }
+  }
 }
 
 .modal {
@@ -939,6 +1113,8 @@ a {
 /* The on-screen keyboard for touch screens, along the bottom edge. */
 .hg-theme-default.react-simple-keyboard {
   position: fixed;
+  /* Above the hints' notes. */
+  z-index: 2;
   right: 0;
   bottom: 0;
   left: 0;
