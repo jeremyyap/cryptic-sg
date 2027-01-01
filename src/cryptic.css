@@ -832,6 +832,21 @@ a {
   }
 }
 
+/* How it went, beside the button that shares it. */
+.result {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+
+  h2 {
+    font-size: 22px;
+
+    &::first-letter {
+      text-transform: uppercase;
+    }
+  }
+}
+
 /* What the player thought, once they've solved it. */
 .feedback {
   display: grid;
