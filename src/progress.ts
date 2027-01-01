@@ -1,5 +1,6 @@
 // The player's progress, kept in the browser. For players who log in,
 // src/sync.ts keeps it in step with their account.
+import { clearSolvedToday } from "@jeremyyap/shared/web/solvedToday";
 import { answerLetters } from "../lambda/clue.mjs";
 
 export type Hints = {
@@ -104,6 +105,7 @@ export function clearProgress(): void {
   savedDates().forEach((date) => localStorage.removeItem(itemKey(date)));
   localStorage.removeItem(TUTORIALS_KEY);
   localStorage.removeItem(UNSENT_KEY);
+  clearSolvedToday("cryptic");
 }
 
 export const newProgress = (answer: string): Progress => ({

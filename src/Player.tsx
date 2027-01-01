@@ -1,4 +1,5 @@
 import { useAuth0 } from "@auth0/auth0-react";
+import { DailySwitch } from "@jeremyyap/shared/web/DailySwitch";
 import { IconMenu2, IconQuestionMark } from "@tabler/icons-react";
 import { format, parseISO } from "date-fns";
 import {
@@ -186,6 +187,9 @@ function PlayerPage() {
           </p>
         )}
       </main>
+      <div className="daily-switch-bar">
+        <DailySwitch current="cryptic" />
+      </div>
       {isMenuOpen && (
         <Modal onHide={() => setIsMenuOpen(false)}>
           <h2>
