@@ -557,7 +557,7 @@ function caption(clue, reveal) {
     "",
     reveal
       ? "The answer is at the end, so pause now if you want to solve it first."
-      : "Think you've got it? Check your answer, with three hints if you're stuck, at the link in bio.",
+      : "Think you've got it? Check your answer, with hints if you're stuck, at the link in bio.",
     "A new cryptic clue with a local twist every day at 8am.",
     "",
     "#crypticclue #cryptic #crypticcrossword #wordplay #puzzle #singapore #singlish #sgpuzzle",
