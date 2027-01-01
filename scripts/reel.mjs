@@ -10,7 +10,7 @@
 // It needs ffmpeg. A clue comes from --file (one clue, or a list of them),
 // else public/cryptics/, else the live site, which only has published clues.
 
-import { execFile } from "node:child_process";
+import { execFile, spawn } from "node:child_process";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -296,11 +296,49 @@ function drawTiles(tile, shift) {
   return { defs: defs.join(""), body: rows.join("") };
 }
 
-// The tiles alone, for one frame of the moving band.
-const drawBand = (tile, shift) => {
-  const { defs, body } = drawTiles(tile, shift);
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${BAND}" viewBox="0 0 ${WIDTH} ${BAND}"><defs>${defs}</defs>${body}</svg>`;
+// The rows of tiles, as [top, bottom] in the band.
+const ROWS = [];
+for (let top = BAND - TILE * 2.5; top < BAND; top += TILE) {
+  ROWS.push([Math.max(top, 0), Math.min(top + TILE, BAND)]);
+}
+
+// Shifts that differ by less than this look the same, so the band is drawn
+// once for each fraction of a pixel, and each frame is copied from those.
+const PHASES = 8;
+
+// The band, a tile wider on the left, with the tiles shifted right by
+// phase, a fraction of a pixel.
+const drawBand = (tile, phase) => {
+  const width = WIDTH + TILE;
+  const svg = tile.replace(
+    /width="\d+" height="\d+"/,
+    `width="${TILE}" height="${TILE}"`,
+  );
+  const x = TILE + WIDTH / 2 - TILE / 2 + phase;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${width}" height="${BAND}" viewBox="0 0 ${width} ${BAND}"><defs><pattern id="tiles" patternUnits="userSpaceOnUse" x="${x}" y="${BAND - TILE * 2.5}" width="${TILE}" height="${TILE}">${svg}</pattern></defs><path fill="url(#tiles)" d="M0 0h${width}v${BAND}H0z"/></svg>`;
 };
+
+// A frame of the moving band, as RGBA pixels in frame: each row is shift
+// pixels along, alternately right and left.
+function bandFrame(bands, shift, frame) {
+  const stride = (WIDTH + TILE) * 4;
+  ROWS.forEach(([top, bottom], r) => {
+    const along = r % 2 === 0 ? shift : -shift;
+    let whole = Math.floor(along);
+    let phase = Math.round((along - whole) * PHASES);
+    if (phase === PHASES) [whole, phase] = [whole + 1, 0];
+    const from = (TILE - (((whole % TILE) + TILE) % TILE)) * 4;
+    for (let y = top; y < bottom; y++) {
+      bands[phase].copy(
+        frame,
+        y * WIDTH * 4,
+        y * stride + from,
+        y * stride + from + WIDTH * 4,
+      );
+    }
+  });
+  return frame;
+}
 
 // Everything in a scene. With scene.band false the tiles are left out, and
 // their place is clear, for the moving band to show through.
@@ -600,7 +638,7 @@ async function main() {
   const problems = validateClue(clue, clue.date);
   if (problems.length > 0) throw new Error(problems.join("\n"));
 
-  const { measure, png } = await createRenderer();
+  const { measure, pixels, png } = await createRenderer();
   const tile = await readFile(
     new URL(`public/${tilePath(clue.date)}`, ROOT),
     "utf8",
@@ -650,10 +688,10 @@ async function main() {
     const loops = Math.round((seconds * DRIFT) / TILE);
     const speed = loops > 0 ? (loops * TILE) / seconds : DRIFT;
     const count = Math.round(seconds * FPS);
-    for (let f = 0; f < count; f++) {
-      const name = join(frames, `band-${String(f).padStart(4, "0")}.png`);
-      await writeFile(name, png(drawBand(tile, (speed * f) / FPS)));
-    }
+    const bands = Array.from(
+      { length: PHASES },
+      (_, k) => pixels(drawBand(tile, k / PHASES)).pixels,
+    );
     // The concat demuxer skips the last one's duration unless it's repeated.
     entries.push(entries.at(-2));
     const listFile = join(frames, "frames.txt");
@@ -662,49 +700,75 @@ async function main() {
     const video = join(out, "reel.mp4");
     // Silent audio, since some apps refuse a video without any; add music
     // in Instagram.
-    await run("ffmpeg", [
-      "-y",
-      "-loglevel",
-      "error",
-      "-framerate",
-      String(FPS),
-      "-i",
-      join(frames, "band-%04d.png"),
-      "-f",
-      "concat",
-      "-safe",
-      "0",
-      "-i",
-      listFile,
-      "-f",
-      "lavfi",
-      "-i",
-      "anullsrc=channel_layout=stereo:sample_rate=44100",
-      "-filter_complex",
-      `[0:v]pad=${WIDTH}:${HEIGHT}:0:0:color=0x${CANVAS.slice(1)}[bg];` +
-        `[1:v]fps=${FPS}[fg];` +
-        `[bg][fg]overlay=0:0:shortest=1,format=yuv420p[v]`,
-      "-map",
-      "[v]",
-      "-map",
-      "2:a",
-      "-c:v",
-      "libx264",
-      "-preset",
-      "slow",
-      "-crf",
-      "18",
-      "-profile:v",
-      "high",
-      "-c:a",
-      "aac",
-      "-b:a",
-      "128k",
-      "-shortest",
-      "-movflags",
-      "+faststart",
-      video,
-    ]);
+    const ffmpeg = spawn(
+      "ffmpeg",
+      [
+        "-y",
+        "-loglevel",
+        "error",
+        "-f",
+        "rawvideo",
+        "-pix_fmt",
+        "rgba",
+        "-s",
+        `${WIDTH}x${BAND}`,
+        "-framerate",
+        String(FPS),
+        "-i",
+        "pipe:0",
+        "-f",
+        "concat",
+        "-safe",
+        "0",
+        "-i",
+        listFile,
+        "-f",
+        "lavfi",
+        "-i",
+        "anullsrc=channel_layout=stereo:sample_rate=44100",
+        "-filter_complex",
+        `[0:v]pad=${WIDTH}:${HEIGHT}:0:0:color=0x${CANVAS.slice(1)}[bg];` +
+          `[1:v]fps=${FPS}[fg];` +
+          `[bg][fg]overlay=0:0:shortest=1,format=yuv420p[v]`,
+        "-map",
+        "[v]",
+        "-map",
+        "2:a",
+        "-c:v",
+        "libx264",
+        "-preset",
+        "medium",
+        "-crf",
+        "18",
+        "-profile:v",
+        "high",
+        "-c:a",
+        "aac",
+        "-b:a",
+        "128k",
+        "-shortest",
+        "-movflags",
+        "+faststart",
+        video,
+      ],
+      { stdio: ["pipe", "inherit", "inherit"] },
+    );
+    const done = new Promise((resolve, reject) => {
+      ffmpeg.on("error", reject);
+      ffmpeg.on("close", (code) =>
+        code === 0 ? resolve() : reject(new Error(`ffmpeg failed (${code}).`)),
+      );
+    });
+    // The band's frames go straight to ffmpeg, as they're made.
+    const frame = Buffer.alloc(WIDTH * BAND * 4);
+    for (let f = 0; f < count; f++) {
+      const chunk = Buffer.from(bandFrame(bands, (speed * f) / FPS, frame));
+      if (!ffmpeg.stdin.write(chunk)) {
+        await new Promise((resolve) => ffmpeg.stdin.once("drain", resolve));
+      }
+    }
+    ffmpeg.stdin.end();
+    await done;
     await writeFile(join(out, "cover.png"), draw({ cover: true }));
     await writeFile(join(out, "caption.txt"), caption(clue, values.reveal));
     console.log(

@@ -68,6 +68,16 @@ export async function createRenderer() {
       resvg.free();
       return width;
     },
+    // The RGBA pixels, for when a PNG would only be decoded again.
+    pixels(svg) {
+      const resvg = new Resvg(svg, options);
+      const image = resvg.render();
+      const pixels = Buffer.from(image.pixels);
+      const { width, height } = image;
+      image.free();
+      resvg.free();
+      return { width, height, pixels };
+    },
     png(svg) {
       const resvg = new Resvg(svg, options);
       const image = resvg.render();

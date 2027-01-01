@@ -71,7 +71,8 @@ Instagram), `cover.png` and `caption.txt`. It needs ffmpeg and
 
 The reel shows the clue with empty tiles and a 10-second countdown, then
 points to the link in bio, while the rows of floor tiles drift slowly left and right,
-a whole tile over the reel so that it loops without a jump. The answer stays hidden, so nobody's spoiled. `--reveal` adds
+a whole tile over the reel so that it loops without a jump. A reel takes about
+10 seconds to make. The answer stays hidden, so nobody's spoiled. `--reveal` adds
 it at the end: the tiles fill in, the definition and indicators are marked as
 in the player, and the explanation shows. `--countdown 5` shortens the wait.
 
