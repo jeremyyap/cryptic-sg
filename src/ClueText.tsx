@@ -8,6 +8,9 @@ import {
 import type { Hints } from "./progress";
 import { splitPunctuation } from "./punctuation";
 
+// A clue longer than this is set smaller on phones.
+const LONG_CLUE = 60;
+
 type Props = {
   clue: Clue;
   // Which marks to show.
@@ -101,7 +104,12 @@ export default function ClueText({
     );
 
   return (
-    <p className={classNames("clue", { "hide-punctuation": hidePunctuation })}>
+    <p
+      className={classNames("clue", {
+        "hide-punctuation": hidePunctuation,
+        long: clue.clue.length > LONG_CLUE,
+      })}
+    >
       {runsOf(piecesOf(clueWords(clue.clue)), definitionAt, -1).map((run, i) =>
         run.label >= 0 ? (
           <mark key={i} className="definition">
