@@ -1,3 +1,4 @@
+import { DailySwitch } from "@jeremyyap/shared/web/DailySwitch";
 import { markSolvedToday } from "@jeremyyap/shared/web/solvedToday";
 import { format, parseISO } from "date-fns";
 import { useEffect, useEffectEvent, useState } from "react";
@@ -429,6 +430,11 @@ export default function Game({
             />
           )}
         </>
+      )}
+      {isDaily && solved && (
+        <div className="daily-switch-bar">
+          <DailySwitch current="cryptic" />
+        </div>
       )}
     </>
   );
