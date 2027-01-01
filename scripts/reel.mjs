@@ -49,6 +49,9 @@ const FPS = 30;
 // everything sits between about 280 and 1560.
 const BAND = 380; // the floor tiles at the top
 const TILE = 180;
+// How fast the rows of tiles drift, in pixels a second, each row the other
+// way from the one above.
+const DRIFT = 15;
 const SIGN = { width: 760, height: 200, border: 14, size: 112 };
 const CLUE = { top: 670, maxWidth: 940, maxHeight: 470, lineHeight: 1.24 };
 // Where Instagram's caption starts to cover the reel.
@@ -271,6 +274,37 @@ const rect = (x, y, width, height, radius, attributes = "") =>
 const text = (x, y, size, content, attributes = "") =>
   `<text x="${x}" y="${y}" font-size="${size}" ${attributes}>${content}</text>`;
 
+// The floor tiles, with each row shifted by shift pixels, alternately right
+// and left.
+function drawTiles(tile, shift) {
+  const middle = WIDTH / 2;
+  const svg = tile.replace(
+    /width="\d+" height="\d+"/,
+    `width="${TILE}" height="${TILE}"`,
+  );
+  const defs = [];
+  const rows = [];
+  for (let r = 0, top = BAND - TILE * 2.5; top < BAND; r++, top += TILE) {
+    const x = middle - TILE / 2 + (r % 2 === 0 ? shift : -shift);
+    defs.push(
+      `<pattern id="row${r}" patternUnits="userSpaceOnUse" x="${x}" y="${top}" width="${TILE}" height="${TILE}">${svg}</pattern>`,
+    );
+    const y = Math.max(top, 0);
+    rows.push(
+      `<path fill="url(#row${r})" d="M0 ${y}h${WIDTH}v${Math.min(top + TILE, BAND) - y}H0z"/>`,
+    );
+  }
+  return { defs: defs.join(""), body: rows.join("") };
+}
+
+// The tiles alone, for one frame of the moving band.
+const drawBand = (tile, shift) => {
+  const { defs, body } = drawTiles(tile, shift);
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${BAND}" viewBox="0 0 ${WIDTH} ${BAND}"><defs>${defs}</defs>${body}</svg>`;
+};
+
+// Everything in a scene. With scene.band false the tiles are left out, and
+// their place is clear, for the moving band to show through.
 function drawFrame(scene, { clue, tile, layout, answer }) {
   const date = clue.date;
   const sign = LABELS[signColour(date)];
@@ -278,8 +312,12 @@ function drawFrame(scene, { clue, tile, layout, answer }) {
   const middle = WIDTH / 2;
   const parts = [];
 
-  parts.push(`<path fill="${CANVAS}" d="M0 0h${WIDTH}v${HEIGHT}H0z"/>`);
-  parts.push(`<path fill="url(#tiles)" d="M0 0h${WIDTH}v${BAND}H0z"/>`);
+  const tiles = scene.band === false ? null : drawTiles(tile, 0);
+  const canvasTop = tiles ? 0 : BAND;
+  parts.push(
+    `<path fill="${CANVAS}" d="M0 ${canvasTop}h${WIDTH}v${HEIGHT - canvasTop}H0z"/>`,
+  );
+  if (tiles) parts.push(tiles.body);
 
   // The sign, over the tiles' edge.
   const signTop = BAND - SIGN.height / 2;
@@ -474,7 +512,7 @@ function drawFrame(scene, { clue, tile, layout, answer }) {
     y += 110;
   }
 
-  const defs = `<defs><pattern id="tiles" patternUnits="userSpaceOnUse" x="${middle - TILE / 2}" y="${BAND - TILE * 2.5}" width="${TILE}" height="${TILE}">${tile.replace(/width="\d+" height="\d+"/, `width="${TILE}" height="${TILE}"`)}</pattern></defs>`;
+  const defs = `<defs>${tiles?.defs ?? ""}</defs>`;
   return {
     svg: `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${HEIGHT}" viewBox="0 0 ${WIDTH} ${HEIGHT}">${defs}<g font-family="Caprasimo">${parts.join("")}</g></svg>`,
     // How far down the picture goes.
@@ -605,11 +643,23 @@ async function main() {
   await mkdir(out, { recursive: true });
   const frames = await mkdtemp(join(tmpdir(), "cryptic-reel-"));
   try {
+    // The scenes, with a clear space where the tiles go.
     const entries = [];
     for (const [i, scene] of list.entries()) {
-      const name = join(frames, `${String(i).padStart(3, "0")}.png`);
-      await writeFile(name, draw(scene));
+      const name = join(frames, `scene-${String(i).padStart(3, "0")}.png`);
+      await writeFile(name, draw({ ...scene, band: false }));
       entries.push(`file '${name}'`, `duration ${scene.seconds}`);
+    }
+    const seconds = list.reduce((sum, scene) => sum + scene.seconds, 0);
+
+    // The tiles, a frame at a time. Over a reel of some length they move
+    // exactly a whole tile, so that the reel loops without a jump.
+    const loops = Math.round((seconds * DRIFT) / TILE);
+    const speed = loops > 0 ? (loops * TILE) / seconds : DRIFT;
+    const count = Math.round(seconds * FPS);
+    for (let f = 0; f < count; f++) {
+      const name = join(frames, `band-${String(f).padStart(4, "0")}.png`);
+      await writeFile(name, png(drawBand(tile, (speed * f) / FPS)));
     }
     // The concat demuxer skips the last one's duration unless it's repeated.
     entries.push(entries.at(-2));
@@ -623,6 +673,10 @@ async function main() {
       "-y",
       "-loglevel",
       "error",
+      "-framerate",
+      String(FPS),
+      "-i",
+      join(frames, "band-%04d.png"),
       "-f",
       "concat",
       "-safe",
@@ -633,8 +687,14 @@ async function main() {
       "lavfi",
       "-i",
       "anullsrc=channel_layout=stereo:sample_rate=44100",
-      "-vf",
-      `fps=${FPS},format=yuv420p`,
+      "-filter_complex",
+      `[0:v]pad=${WIDTH}:${HEIGHT}:0:0:color=0x${CANVAS.slice(1)}[bg];` +
+        `[1:v]fps=${FPS}[fg];` +
+        `[bg][fg]overlay=0:0:shortest=1,format=yuv420p[v]`,
+      "-map",
+      "[v]",
+      "-map",
+      "2:a",
       "-c:v",
       "libx264",
       "-preset",
@@ -654,7 +714,6 @@ async function main() {
     ]);
     await writeFile(join(out, "cover.png"), draw({ cover: true }));
     await writeFile(join(out, "caption.txt"), caption(clue, values.reveal));
-    const seconds = list.reduce((sum, scene) => sum + scene.seconds, 0);
     console.log(
       `${video} (${seconds.toFixed(1)}s${values.reveal ? ", answer shown" : ", answer hidden"}), cover.png and caption.txt`,
     );
