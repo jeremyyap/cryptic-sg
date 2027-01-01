@@ -81,6 +81,39 @@ else `public/cryptics/`, else the live site, which only has published clues.
 `latest` in place of a date takes the newest. Everything is kept clear of the
 parts of a reel that Instagram covers, and a long clue is set smaller to fit.
 
+### Posting reels
+
+`.github/workflows/reel.yml` posts each day's reel to Instagram at 8:20am,
+with the answer hidden. It makes the reel, puts it and its cover at
+`/reels/YYYY-MM-DD.mp4` and `.jpg` on the site, where Instagram fetches them
+(they're removed after 7 days), then posts it with the caption through the
+Instagram API (`scripts/post-reel.mjs`). On a day with no new clue it posts
+nothing, and it never posts a clue twice. The Instagram token is kept in
+AWS, in the SSM parameter `/cryptic/instagram-token`, and each run renews it,
+so it never runs out while reels go out at least every 60 days. The AWS role
+it uses is in `terraform/reels.tf`.
+
+To set it up, once:
+
+1. In Instagram, switch Cryptic SG's account to a professional one (Creator
+   or Business): Settings, then Account type and tools.
+2. At developers.facebook.com, create an app with the Instagram use case (API
+   setup with Instagram login). Add the account under App roles as an
+   Instagram tester, and accept the invite in Instagram. While the app is in
+   development mode, it needs no review to post to its own testers' accounts.
+3. In the app's API setup, generate a token for the account, with
+   `instagram_business_basic` and `instagram_business_content_publish`.
+4. Save the token in a file and keep it out of your shell's history:
+   `aws ssm put-parameter --region ap-southeast-1 --name /cryptic/instagram-token --type SecureString --value file://token.txt`,
+   then delete the file.
+5. Deploy, so that the role exists.
+6. In this repository's settings, add the environment `instagram`, limited to
+   the `main` branch, and the Actions variable `INSTAGRAM_POSTING` set to `on`.
+7. Try it from the Actions tab: run "Post the reel" with "dry run" ticked. It
+   makes and uploads the reel and checks the token, without posting.
+
+Put the site's address in the account's bio, since reels point there.
+
 ## Deploying
 
 Pushing to `main` runs `.github/workflows/deploy.yml`. It builds and tests the
