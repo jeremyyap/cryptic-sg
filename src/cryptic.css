@@ -140,6 +140,7 @@ a {
 }
 
 .sign {
+  font-family: var(--display);
   padding: 7px 24px 10px;
   border-radius: 40px;
   background: var(--red);

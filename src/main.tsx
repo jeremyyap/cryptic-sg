@@ -7,13 +7,16 @@ import { AUTH0_CLIENT_ID } from "./config";
 import LoginProvider from "./LoginProvider";
 import Player from "./Player";
 import { joinSharedLogin } from "./sharedLogin";
+import { whenOpened } from "./whenOpened";
 
 joinSharedLogin(AUTH0_CLIENT_ID);
 
-ReactDOM.createRoot(document.getElementById("root")!).render(
-  <React.StrictMode>
-    <LoginProvider redirectUri={window.location.origin}>
-      <Player />
-    </LoginProvider>
-  </React.StrictMode>,
-);
+whenOpened(() => {
+  ReactDOM.createRoot(document.getElementById("root")!).render(
+    <React.StrictMode>
+      <LoginProvider redirectUri={window.location.origin}>
+        <Player />
+      </LoginProvider>
+    </React.StrictMode>,
+  );
+});

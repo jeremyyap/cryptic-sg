@@ -31,6 +31,8 @@
     />
     <meta name="twitter:card" content="summary_large_image" />
     <!-- The theme colours are --canvas in src/cryptic.css. -->
+    <!-- The browser's own background in the dark, before the page's. -->
+    <meta name="color-scheme" content="light dark" />
     <meta
       name="theme-color"
       content="#ece8df"
@@ -44,14 +46,79 @@
     <title>Cryptic SG</title>
   </head>
   <body>
+    <!-- Shows until the player has loaded, which has the same header
+         (src/Player.tsx). -->
+    <div id="loading" class="page" aria-hidden="true">
+      <div class="header">
+        <div class="round-button">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path
+              d="M8 8a3.5 3 0 0 1 3.5 -3h1a3.5 3 0 0 1 3.5 3a3 3 0 0 1 -2 3a3 4 0 0 0 -2 4M12 19v.01"
+            />
+          </svg>
+        </div>
+        <div class="sign">Cryptic SG</div>
+        <div class="round-button">
+          <svg
+            width="24"
+            height="24"
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+            stroke-linejoin="round"
+          >
+            <path d="M4 6h16M4 12h16M4 18h16" />
+          </svg>
+        </div>
+      </div>
+    </div>
+    <script>
+      {
+        // A new day starts at 8am in Singapore, which is midnight UTC.
+        const day = __DAY_COLOURS__[new Date().getUTCDay()];
+        const page = document.getElementById("loading");
+        page.style.setProperty("--tiles", day.tiles);
+        page.querySelector(".sign").dataset.colour = day.sign;
+        for (const button of page.querySelectorAll(".round-button")) {
+          button.dataset.colour = day.buttons;
+        }
+      }
+    </script>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
     <!-- Counts visits with Cloudflare Web Analytics, without cookies. The
-         token is for this site only, and isn't a secret. -->
-    <script
-      type="module"
-      src="https://static.cloudflareinsights.com/beacon.min.js"
-      data-cf-beacon='{"token": "4dda00ab2a1b4a3c8d227244671281e5"}'
-    ></script>
+         token is for this site only, and isn't a secret. The other daily game
+         may load this page before the player opens it, and the counter would
+         count that, so it waits until they do. -->
+    <script>
+      {
+        const countVisit = () => {
+          const counter = document.createElement("script");
+          counter.type = "module";
+          counter.src = "https://static.cloudflareinsights.com/beacon.min.js";
+          counter.dataset.cfBeacon =
+            '{"token": "4dda00ab2a1b4a3c8d227244671281e5"}';
+          document.body.append(counter);
+        };
+        if (document.prerendering) {
+          document.addEventListener("prerenderingchange", countVisit, {
+            once: true,
+          });
+        } else {
+          countVisit();
+        }
+      }
+    </script>
   </body>
 </html>

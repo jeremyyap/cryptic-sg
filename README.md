@@ -58,6 +58,11 @@ which other projects use too.
   can show the clue on that day's tiles. A Lambda adds the preview tags to
   `index.html` and draws the picture, `/YYYY-MM-DD.png`. The home
   page's picture is `public/link-preview.png`.
+- **Loading:** the page has its styles and a loading screen in it
+  (`index.html`, `vite.config.ts`), so it's never blank. Solving a clue also
+  loads [Xword SG](https://github.com/jeremyyap/xword-sg) in the background
+  (`src/preloadOtherGame.ts`), ready for the link to it, and Xword SG does the
+  same for this site.
 
 Everything is on AWS, in `terraform/`. The site's DNS records are in the
 jeremyyap.github.io repo.

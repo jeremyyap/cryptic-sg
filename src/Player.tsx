@@ -3,6 +3,7 @@ import { IconMenu2, IconQuestionMark } from "@tabler/icons-react";
 import { format, parseISO } from "date-fns";
 import {
   useEffect,
+  useLayoutEffect,
   useState,
   useSyncExternalStore,
   type CSSProperties,
@@ -51,6 +52,11 @@ function PlayerPage() {
   const [hash, setHash] = useHash();
   const tutorial = TUTORIALS.find((t) => tutorialLink(t) === hash);
   const isLearning = hash.startsWith(HOW_TO_PLAY);
+
+  // The loading screen in index.html makes way for this one.
+  useLayoutEffect(() => {
+    document.getElementById("loading")?.remove();
+  }, []);
 
   // The browser's Back and Forward buttons.
   useEffect(() => {
