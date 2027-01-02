@@ -29,7 +29,6 @@ import {
   saveTutorialDone,
   type Hints,
 } from "./progress";
-import { preloadOtherGame } from "./preloadOtherGame";
 import { hasPunctuation } from "./punctuation";
 
 type Props = {
@@ -120,7 +119,6 @@ export default function Game({
   useEffect(() => {
     if (isDaily && solved) {
       markSolvedToday("cryptic", clue.date);
-      void preloadOtherGame();
     }
   }, [isDaily, solved, clue.date]);
 

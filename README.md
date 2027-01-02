@@ -61,7 +61,7 @@ which other projects use too.
 - **Loading:** the page has its styles and a loading screen in it
   (`index.html`, `vite.config.ts`), so it's never blank. Solving a clue also
   loads [Xword SG](https://github.com/jeremyyap/xword-sg) in the background
-  (`src/preloadOtherGame.ts`), ready for the link to it, and Xword SG does the
+  (`DailySwitch` in the shared code), ready for the link to it, and Xword SG does the
   same for this site.
 
 Everything is on AWS, in `terraform/`. The site's DNS records are in the
