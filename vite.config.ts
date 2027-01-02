@@ -59,8 +59,9 @@ const dayColours: Plugin = {
 export default defineConfig({
   plugins: [react(), inlineStyles, dayColours],
   build: {
-    // Fonts stay out of the styles, which are in the page itself.
-    assetsInlineLimit: (file) => (file.endsWith(".woff2") ? false : undefined),
+    // The site's fonts stay out of the styles, which are in the page itself.
+    assetsInlineLimit: (file) =>
+      file.includes("@fontsource") ? false : undefined,
     rollupOptions: {
       // The player, and the editor at /editor/ (its own entry, so its code
       // never loads for players).
